@@ -8,7 +8,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "test": "jest --watchAll",
+    "test": "jest",
+    "test:watch": "jest --watchAll",
     "lint": "expo lint",
     "format": "prettier --write .",
     "prepare": "husky"
@@ -102,5 +103,8 @@
     "react-test-renderer": "19.1.0",
     "typescript": "^5.9.3"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=20 <21"
+  }
 }
