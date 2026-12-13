@@ -1,3 +1,5 @@
+# Linux quality gate for the Expo app and Nx libraries.
+# This pipeline does not build iOS; iOS builds require a macOS agent and signing.
 trigger:
   branches:
     include:
@@ -14,8 +16,17 @@ pool:
 
 variables:
   npm_config_cache: $(Pipeline.Workspace)/.npm
+  CI: 'true'
+  NX_DAEMON: 'false'
+  NX_BRANCH: 'main'
+  # Optional: add NX_CLOUD_ACCESS_TOKEN as a secret pipeline variable to enable Nx Cloud.
+  # NX_CLOUD_ACCESS_TOKEN: $(NX_CLOUD_ACCESS_TOKEN)
 
 steps:
+  - checkout: self
+    fetchDepth: 0
+    displayName: 'Checkout with full history'
+
   - task: NodeTool@0
     inputs:
       versionSpec: '20.x'
@@ -30,17 +41,29 @@ steps:
       path: $(npm_config_cache)
     displayName: 'Cache npm packages'
 
+  - task: Cache@2
+    inputs:
+      key: 'nx | "$(Agent.OS)" | nx.json | package-lock.json'
+      restoreKeys: |
+        nx | "$(Agent.OS)"
+      path: $(Build.SourcesDirectory)/.nx/cache
+    displayName: 'Cache Nx results'
+
   - script: npm ci
     displayName: 'Install dependencies'
+    env:
+      HUSKY: '0'
 
-  # Check for TypeScript errors
-  - script: npx tsc --noEmit -p apps/mobile/tsconfig.json
-    displayName: 'Type Check'
+  - script: git fetch origin main
+    displayName: 'Fetch main for Nx affected'
 
-  # Use your Expo lint command (which triggers ESLint 9)
-  - script: npm run lint
-    displayName: 'Run Linting'
+  - bash: |
+      if [ "$(Build.Reason)" = "PullRequest" ]; then
+        echo "##vso[task.setvariable variable=NX_BASE]origin/main"
+      else
+        echo "##vso[task.setvariable variable=NX_BASE]HEAD~1"
+      fi
+    displayName: 'Select Nx affected base'
 
-  # Run Jest tests
-  - script: npx nx run mobile:test -- --ci --maxWorkers=2
-    displayName: 'Run Tests'
+  - script: npx nx affected -t lint test typecheck --base=$(NX_BASE) --parallel=3
+    displayName: 'Lint, test, and typecheck affected projects'

@@ -41,7 +41,18 @@ All commands are run from the repository root.
 
 ### CI baseline
 
-`azure-pipelines-ios.yaml` currently runs Node 20, `npm ci`, `tsc --noEmit`, `npm run lint`, and Jest. It does not build iOS. The Azure Pipelines run duration was not accessible from this environment; record it manually before Phase 6 so the affected-only pipeline can be compared against it.
+`azure-pipelines-ios.yaml` runs Node 20, `npm ci`, typecheck, lint, and Jest. It does not build iOS; iOS builds need a macOS agent and signing.
+
+The Azure Pipelines duration was not accessible from this environment. The Phase 6 local comparison below uses Node 24/npm 12 with `npm ci` already complete. Cold rows clear `.nx/cache` and the Jest cache. The old-pipeline row re-runs the pre-Phase-6 commands on the current code because the original Azure duration was never captured.
+
+| Path | Scope | Cold | Warm cache |
+| --- | --- | --- | --- |
+| Old pipeline gates | mobile only | 35.5s | 4.9s |
+| New affected, mobile change | mobile only | 37.8s | 1.4s |
+| New affected, UI change | ui + auth + links + mobile | 53.4s | 2.3s |
+| New affected, main (`HEAD~1`) | all 7 projects | 62.9s | 1.5s |
+
+`npm ci` is about 14–18s in both paths and is not included above. The old pipeline covered only the mobile app; the new path covers all seven projects and 69 tests. A mobile-only change is comparable cold and about 3.5x faster with the Nx cache; a UI change fans out to its dependents. The `HEAD~1` row is a worst case because the Phase 5 merge touched every project; typical main merges affect fewer projects. Record the actual Azure duration on the first Phase 6 run; Node 20 may differ from the local Node 24.
 
 ## Import inventory
 
