@@ -1,6 +1,5 @@
 import { MMKV } from 'react-native-mmkv';
-import { IS_WEB } from '@/utils/device-info';
-import { safeJsonParse } from '@/utils/helper';
+import { IS_WEB, safeJsonParse } from '@bookmarkly/shared/utils';
 
 export const LOCAL_STORAGE_KEY = {
   ONBOARDING: 'ONBOARDING',

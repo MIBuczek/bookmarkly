@@ -6,7 +6,7 @@ import { useLocalSearchParams } from 'expo-router/build/hooks';
 import { RootState, storeActions, useAppDispatch, useAppSelector } from '@/store';
 import { ActionButton } from '@/components/button/ActionButton';
 import { Entypo, Feather, FontAwesome } from '@expo/vector-icons';
-import { formatDate } from '@/utils/helper';
+import { formatDate } from '@bookmarkly/shared/utils';
 import { Tags } from '@/components/Tags';
 import { BottomSheet } from '@/components/bottom-sheet/BottomSheet';
 import { ActionButtonBottomSheet } from '@/components/bottom-sheet/ActionButtonBottomSheet';
@@ -116,7 +116,8 @@ export default function DetailsScreen() {
             {t('my_comments')}
           </ThemedText>
           <ThemedText
-            size={'sm'}>{`${selectedLink?.comments ? selectedLink?.comments : t('not_added_yet')}`}</ThemedText>
+            size={'sm'}
+          >{`${selectedLink?.comments ? selectedLink?.comments : t('not_added_yet')}`}</ThemedText>
         </View>
         <View className={'flex w-full gap-2'}>
           <ThemedText type="title" className={'text-dark-800'} size={'sm'}>
@@ -133,10 +134,7 @@ export default function DetailsScreen() {
           </View>
         </View>
         <View className={'mt-auto flex'}>
-          <RedirectButton
-            title={t('redirect_to_page')}
-            url={selectedLink?.url ?? ''}
-          />
+          <RedirectButton title={t('redirect_to_page')} url={selectedLink?.url ?? ''} />
         </View>
         <ActionButton buttonClassName={'px-2 py-2'} containerClassName={'mb-0'} onPress={handleActionBottomSheet}>
           <Entypo name="dots-three-horizontal" size={24} color="white" />

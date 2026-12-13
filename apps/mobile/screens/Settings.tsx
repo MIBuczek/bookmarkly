@@ -7,12 +7,13 @@ import { Button } from '@/components/button/Button';
 import { BottomSheet } from '@/components/bottom-sheet/BottomSheet';
 import { ModalBackDrop } from '@/components/modal/ModalBackDrop';
 import {
+  APP_ROUTES,
   SETTING_CONTENT_OPTIONS,
   SETTINGS_CONTENT_SIZE,
   TSettingsContent,
   TSettingsContentSize,
   TSettingsOptions,
-} from '@/utils/setting.const';
+} from '@bookmarkly/shared/utils';
 import { storeActions, useAppDispatch, useAppSelector } from '@/store';
 import { FontAwesome } from '@expo/vector-icons';
 import { AvatarSvg } from '@/components/svg/AvatarIcon';
@@ -22,7 +23,6 @@ import { Options } from '@dicebear/core';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import { ActionButton } from '@/components/button/ActionButton';
-import { APP_ROUTES } from '@/utils/routes';
 
 export default function SettingScreen() {
   const { t } = useTranslation();
@@ -112,7 +112,9 @@ export default function SettingScreen() {
                 setShowBottomSheet(true);
               }}
             >
-              <ThemedText className={'px-1 capitalize'} size={'sm'}>{option}</ThemedText>
+              <ThemedText className={'px-1 capitalize'} size={'sm'}>
+                {option}
+              </ThemedText>
               <IconSymbol name={'chevron.right'} color={'gray'} size={16} />
             </TouchableOpacity>
           ))}

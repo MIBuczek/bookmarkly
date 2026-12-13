@@ -1,4 +1,4 @@
-import { formatDate, safeJsonParse } from '@/utils/helper';
+import { formatDate, safeJsonParse } from './helper';
 
 describe('formatDate', () => {
   it('formats a date as DD/MM/YYYY', () => {
