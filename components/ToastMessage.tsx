@@ -1,7 +1,7 @@
 // components/ToastMessage.tsx
 import React from 'react';
 import { Text, View } from 'react-native';
-import { ToastProps } from 'react-native-toast-notifications/src/toast';
+import type { ToastProps } from 'react-native-toast-notifications/src/toast';
 
 const COLORS: Record<string, { bg: string; border: string; text: string }> = {
   info: {
