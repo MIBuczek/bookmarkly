@@ -1,6 +1,5 @@
 import { API_URLS, axiosInstance } from '@/services/utils';
-import { TSignItPayload, TSignUpPayload, TVerifyCodePayload } from '@/types/payload.type';
-import { TUser } from '@/types/uset.type';
+import { TSignItPayload, TSignUpPayload, TUser, TVerifyCodePayload } from '@bookmarkly/shared/types';
 
 type TSingInResponse = {
   message: string;

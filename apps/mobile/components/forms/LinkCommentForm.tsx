@@ -7,7 +7,7 @@ import * as yup from 'yup';
 import { storeActions, useAppDispatch } from '@/store';
 import { Button } from '@/components/button/Button';
 import { useTranslation } from 'react-i18next';
-import { TLink } from '@/types/links.type';
+import { TLink } from '@bookmarkly/shared/types';
 import linkServices from '@/services/link.services';
 import { useToast } from 'react-native-toast-notifications';
 
@@ -17,11 +17,7 @@ interface LinkCommentFormProps {
 }
 
 const commentFormSchema = yup.object().shape({
-  comment: yup
-    .string()
-    .min(2, 'comment_min_length')
-    .max(50, 'comment_max_length')
-    .required('comment_required'),
+  comment: yup.string().min(2, 'comment_min_length').max(50, 'comment_max_length').required('comment_required'),
 });
 
 type TCommentForm = {

@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { TLink, TUpdateLink } from '@/types/links.type';
+import { TLink, TUpdateLink } from '@bookmarkly/shared/types';
 
 type LinksState = {
   links: TLink[];
