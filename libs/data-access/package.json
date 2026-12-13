@@ -1,0 +1,16 @@
+{
+  "name": "@bookmarkly/data-access",
+  "version": "0.0.1",
+  "private": true,
+  "type": "commonjs",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "dependencies": {
+    "@reduxjs/toolkit": "^2.10.1",
+    "axios": "^1.13.2",
+    "country-telephone-data": "^0.6.3",
+    "react-native-mmkv": "^3.3.3",
+    "react-redux": "^9.2.0",
+    "redux-persist": "^6.0.0"
+  }
+}

@@ -4,7 +4,7 @@ import { ThemedText } from '@/components/ui/ThemedText';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { baseColors } from '@assets/theme/base-theme';
 import { router } from 'expo-router';
-import { storeActions, useAppDispatch } from '@/store';
+import { storeActions, useAppDispatch } from '@bookmarkly/data-access';
 import { Tags } from '@/components/Tags';
 import { FadeInView } from '@/components/ui/FadeInView';
 import { ModalBackDrop } from '@/components/modal/ModalBackDrop';

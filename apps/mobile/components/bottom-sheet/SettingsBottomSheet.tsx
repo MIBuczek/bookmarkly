@@ -15,7 +15,7 @@ import { twMerge } from 'tailwind-merge';
 import { useTranslation } from 'react-i18next';
 import * as Localization from 'expo-localization';
 import { useUpdateSettings } from '@/hooks/useUpdateSettings';
-import { reduxStorage } from '@/store/storage';
+import { reduxStorage } from '@bookmarkly/data-access';
 import FontButton from '@/components/button/FontButton';
 import ThemeButton from '@/components/button/ThemeButton';
 import SettingsFooter from '@/components/SettingFooter';

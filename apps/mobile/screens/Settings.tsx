@@ -14,7 +14,7 @@ import {
   TSettingsContentSize,
   TSettingsOptions,
 } from '@bookmarkly/shared/utils';
-import { storeActions, useAppDispatch, useAppSelector } from '@/store';
+import { storeActions, useAppDispatch, useAppSelector } from '@bookmarkly/data-access';
 import { FontAwesome } from '@expo/vector-icons';
 import { AvatarSvg } from '@/components/svg/AvatarIcon';
 import { Appearance, Avatars, Language, Notification, Storage } from '@/components/bottom-sheet/SettingsBottomSheet';

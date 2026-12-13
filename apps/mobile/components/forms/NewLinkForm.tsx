@@ -15,7 +15,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { twMerge } from 'tailwind-merge';
 import { useTranslation } from 'react-i18next';
 import { TLink } from '@bookmarkly/shared/types';
-import linkServices from '@/services/link.services';
+import { linkServices } from '@bookmarkly/data-access';
 import { useToast } from 'react-native-toast-notifications';
 
 const newLinkFormSchema = yup.object().shape({

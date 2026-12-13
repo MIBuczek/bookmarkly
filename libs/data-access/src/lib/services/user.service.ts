@@ -1,4 +1,4 @@
-import { API_URLS, axiosInstance } from '@/services/utils';
+import { API_URLS, axiosInstance } from './utils';
 import { TUpdateUserSettingsPayload } from '@bookmarkly/shared/types';
 
 const updateUserSettings = async (payload: TUpdateUserSettingsPayload): Promise<{ message: string }> => {

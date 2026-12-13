@@ -9,7 +9,7 @@ import { LinkContent } from '@/components/svg/LinkContent';
 import { CompleteLink } from '@/components/svg/CompleteLink';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { ScreenHeight } from 'react-native-elements/dist/helpers';
-import { RootState, storeActions, useAppDispatch, useAppSelector } from '@/store';
+import { RootState, storeActions, useAppDispatch, useAppSelector } from '@bookmarkly/data-access';
 import Logo from '@/components/Logo';
 import { APP_ROUTES } from '@bookmarkly/shared/utils';
 

@@ -5,9 +5,8 @@ import { CodeField, Cursor, useBlurOnFulfill, useClearByFocusCell } from 'react-
 import { Button } from '@/components/button/Button';
 import { baseColors } from '@assets/theme/base-theme';
 import { useRouter } from 'expo-router';
-import { RootState, storeActions, useAppDispatch, useAppSelector } from '@/store';
+import { RootState, storeActions, useAppDispatch, useAppSelector, authServices } from '@bookmarkly/data-access';
 import { useTranslation } from 'react-i18next';
-import authServices from '@/services/auth.services';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { ArrowBackButton } from '@/components/button/ArrowBackButton';
 import { APP_ROUTES } from '@bookmarkly/shared/utils';

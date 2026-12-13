@@ -1,4 +1,4 @@
-import { API_URLS, axiosInstance } from '@/services/utils';
+import { API_URLS, axiosInstance } from './utils';
 import { TSignItPayload, TSignUpPayload, TUser, TVerifyCodePayload } from '@bookmarkly/shared/types';
 
 type TSingInResponse = {
