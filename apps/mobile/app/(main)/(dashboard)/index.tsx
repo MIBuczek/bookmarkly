@@ -1,3 +1,3 @@
-import DashboardScreen from '@/screens/Dashboard';
+import { DashboardScreen } from '@bookmarkly/features/links';
 
 export default DashboardScreen;

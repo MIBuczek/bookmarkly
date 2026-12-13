@@ -5,7 +5,7 @@ import { baseColors, APP_ROUTES } from '@bookmarkly/shared/utils';
 import { router } from 'expo-router';
 import { storeActions, useAppDispatch } from '@bookmarkly/data-access';
 import { TLink } from '@bookmarkly/shared/types';
-import ActionLinkItemBottomSheet from '@/components/bottom-sheet/ActionLinkItemBottomSheet';
+import ActionLinkItemBottomSheet from './bottom-sheet/ActionLinkItemBottomSheet';
 
 interface LinkItemProps {
   link: TLink;
@@ -36,7 +36,7 @@ const LinkItem = memo(({ link }: Readonly<LinkItemProps>) => {
   return (
     <>
       <FadeInView isActive={true} className="h-fit">
-        <View className={'flex-row gap-2 border-b border-b-dark-200 px-2 py-4'}>
+        <View className={'border-b-dark-200 flex-row gap-2 border-b px-2 py-4'}>
           <Pressable className={'flex w-5/6'} onPress={handleActionBottomSheet}>
             <ThemedText size={'md'} type={'title'} className={'text-primary-700'}>
               {link.title}
