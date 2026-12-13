@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-const { baseColors } = require('./assets/theme/base-theme');
+const baseColors = require('../../libs/shared/utils/src/lib/theme/base-theme.json');
 module.exports = {
   darkMode: 'class',
   content: [

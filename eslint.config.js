@@ -39,8 +39,9 @@ export default [
               onlyDependOnLibsWithTags: ['type:util'],
             },
             {
+              // ThemedText reads the persisted font-size setting.
               sourceTag: 'type:ui',
-              onlyDependOnLibsWithTags: ['type:util'],
+              onlyDependOnLibsWithTags: ['type:data-access', 'type:util'],
             },
             {
               sourceTag: 'type:util',
@@ -68,6 +69,7 @@ export default [
       '**/babel.config.js',
       '**/metro.config.js',
       '**/jest.config.js',
+      '**/tailwind.config.js',
       '**/dist/*',
     ],
   },

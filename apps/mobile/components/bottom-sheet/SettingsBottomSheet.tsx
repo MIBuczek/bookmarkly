@@ -1,23 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Switch, TouchableOpacity, View } from 'react-native';
-import { ThemedText } from '@/components/ui/ThemedText';
-import { Colors } from '@/constants/colors';
-import { Button } from '@/components/button/Button';
+import {
+  ThemedText,
+  Button,
+  IconSymbol,
+  CountryItem,
+  ModalBackDrop,
+  AvatarSvg,
+  FontButton,
+  ThemeButton,
+} from '@bookmarkly/ui';
+import { Colors, LAND_OPTIONS, AVATARS_OPTIONS } from '@bookmarkly/shared/utils';
 import { useColorScheme as useNativeWindColorScheme } from 'nativewind/dist/stylesheet';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import { LAND_OPTIONS } from '@bookmarkly/shared/utils';
-import { CountryItem } from '@/components/CountryItem';
-import { ModalBackDrop } from '@/components/modal/ModalBackDrop';
-import { AVATARS_OPTIONS } from '@/constants/avatars';
-import { AvatarSvg } from '@/components/svg/AvatarIcon';
 import { Options } from '@dicebear/core';
 import { twMerge } from 'tailwind-merge';
 import { useTranslation } from 'react-i18next';
 import * as Localization from 'expo-localization';
 import { useUpdateSettings } from '@/hooks/useUpdateSettings';
 import { reduxStorage } from '@bookmarkly/data-access';
-import FontButton from '@/components/button/FontButton';
-import ThemeButton from '@/components/button/ThemeButton';
 import SettingsFooter from '@/components/SettingFooter';
 
 type SettingsProps = Readonly<{ handleClose: () => void }>;

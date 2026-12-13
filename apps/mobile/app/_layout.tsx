@@ -4,7 +4,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { useColorScheme, ToastMessage } from '@bookmarkly/ui';
 import '@/global.css';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
@@ -13,7 +13,6 @@ import { persistor, store } from '@bookmarkly/data-access';
 import { I18nextProvider } from 'react-i18next';
 import i18Settings from '../i18n';
 import { ToastProvider } from 'react-native-toast-notifications';
-import { ToastMessage } from '@/components/ToastMessage';
 import { ActivityIndicator, View } from 'react-native';
 import AppInitialSettings from '@/components/AppInitialSettings';
 

@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect } from 'react';
 import { View } from 'react-native';
-import { Input } from '@/components/ui/Input';
+import { Input, Button } from '@bookmarkly/ui';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { storeActions, useAppDispatch, linkServices } from '@bookmarkly/data-access';
-import { Button } from '@/components/button/Button';
 import { useTranslation } from 'react-i18next';
 import { TLink } from '@bookmarkly/shared/types';
 import { useToast } from 'react-native-toast-notifications';

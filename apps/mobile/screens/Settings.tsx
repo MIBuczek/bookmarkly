@@ -1,11 +1,15 @@
-import { ThemedText } from '@/components/ui/ThemedText';
-import { ScreenContainer } from '@/components/ui/ScreenContainer';
+import {
+  ThemedText,
+  ScreenContainer,
+  IconSymbol,
+  Button,
+  BottomSheet,
+  ModalBackDrop,
+  AvatarSvg,
+  ActionButton,
+} from '@bookmarkly/ui';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { TouchableOpacity, View } from 'react-native';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import { Button } from '@/components/button/Button';
-import { BottomSheet } from '@/components/bottom-sheet/BottomSheet';
-import { ModalBackDrop } from '@/components/modal/ModalBackDrop';
 import {
   APP_ROUTES,
   SETTING_CONTENT_OPTIONS,
@@ -13,16 +17,14 @@ import {
   TSettingsContent,
   TSettingsContentSize,
   TSettingsOptions,
+  AVATARS_OPTIONS,
 } from '@bookmarkly/shared/utils';
 import { storeActions, useAppDispatch, useAppSelector } from '@bookmarkly/data-access';
 import { FontAwesome } from '@expo/vector-icons';
-import { AvatarSvg } from '@/components/svg/AvatarIcon';
 import { Appearance, Avatars, Language, Notification, Storage } from '@/components/bottom-sheet/SettingsBottomSheet';
-import { AVATARS_OPTIONS } from '@/constants/avatars';
 import { Options } from '@dicebear/core';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
-import { ActionButton } from '@/components/button/ActionButton';
 
 export default function SettingScreen() {
   const { t } = useTranslation();

@@ -1,16 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ThemedText } from '@/components/ui/ThemedText';
+import { ThemedText, Button, PastLink, LinkContent, CompleteLink, ScreenContainer, Logo } from '@bookmarkly/ui';
 import { Animated, Pressable, View } from 'react-native';
-import { Button } from '@/components/button/Button';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { PastLink } from '@/components/svg/PastLink';
-import { LinkContent } from '@/components/svg/LinkContent';
-import { CompleteLink } from '@/components/svg/CompleteLink';
-import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { ScreenHeight } from 'react-native-elements/dist/helpers';
 import { RootState, storeActions, useAppDispatch, useAppSelector } from '@bookmarkly/data-access';
-import Logo from '@/components/Logo';
 import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 interface SingleSlideDotProps {

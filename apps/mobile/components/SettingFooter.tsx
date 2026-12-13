@@ -1,13 +1,13 @@
-import { Button } from '@/components/button/Button';
+import { Button } from '@bookmarkly/ui';
 import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 export default function SettingsFooter({
-                                         hasChanged,
-                                         onApply,
-                                         onClose,
-                                       }: {
+  hasChanged,
+  onApply,
+  onClose,
+}: {
   hasChanged: boolean;
   onApply: () => void;
   onClose: () => void;
@@ -23,4 +23,4 @@ export default function SettingsFooter({
       )}
     </View>
   );
-};
+}

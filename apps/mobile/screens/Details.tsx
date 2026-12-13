@@ -1,27 +1,27 @@
 import { Switch, View } from 'react-native';
-import { ThemedText } from '@/components/ui/ThemedText';
+import {
+  ThemedText,
+  ActionButton,
+  Tags,
+  BottomSheet,
+  ActionButtonBottomSheet,
+  ModalBackDrop,
+  DeleteItemModal,
+  useColorScheme,
+  ScreenContainer,
+  ArrowBackButton,
+  RedirectButton,
+} from '@bookmarkly/ui';
 import React, { useCallback, useState } from 'react';
-import { baseColors } from '@assets/theme/base-theme';
+import { baseColors, formatDate, Colors } from '@bookmarkly/shared/utils';
 import { useLocalSearchParams } from 'expo-router/build/hooks';
 import { RootState, storeActions, useAppDispatch, useAppSelector, linkServices } from '@bookmarkly/data-access';
-import { ActionButton } from '@/components/button/ActionButton';
 import { Entypo, Feather, FontAwesome } from '@expo/vector-icons';
-import { formatDate } from '@bookmarkly/shared/utils';
-import { Tags } from '@/components/Tags';
-import { BottomSheet } from '@/components/bottom-sheet/BottomSheet';
-import { ActionButtonBottomSheet } from '@/components/bottom-sheet/ActionButtonBottomSheet';
-import { ModalBackDrop } from '@/components/modal/ModalBackDrop';
-import { DeleteItemModal } from '@/components/modal/DeleteItemModal';
-import { Colors } from '@/constants/colors';
 import { LinkCommentForm } from '@/components/forms/LinkCommentForm';
 import { LinkForm } from '@/components/forms/LinkForm';
-import { useColorScheme } from '@/hooks/useColorScheme';
 import { useTranslation } from 'react-i18next';
-import { ScreenContainer } from '@/components/ui/ScreenContainer';
-import { ArrowBackButton } from '@/components/button/ArrowBackButton';
 import { router } from 'expo-router';
 import { useToast } from 'react-native-toast-notifications';
-import RedirectButton from '@/components/button/RedirectButton';
 
 export default function DetailsScreen() {
   const theme = useColorScheme() ?? 'light';

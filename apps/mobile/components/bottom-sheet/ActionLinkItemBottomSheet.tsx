@@ -1,11 +1,9 @@
 import { View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
-import { ActionButtonBottomSheet } from '@/components/bottom-sheet/ActionButtonBottomSheet';
-import { BottomSheet } from '@/components/bottom-sheet/BottomSheet';
+import { ActionButtonBottomSheet, BottomSheet, RedirectButton } from '@bookmarkly/ui';
 import React from 'react';
 import { TLink } from '@bookmarkly/shared/types';
 import { useTranslation } from 'react-i18next';
-import RedirectButton from '@/components/button/RedirectButton';
 
 export default function ActionLinkItemBottomSheet({
   link,

@@ -1,25 +1,27 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ThemedText } from '@/components/ui/ThemedText';
+import {
+  ThemedText,
+  Input,
+  Button,
+  BottomSheet,
+  TermsAndConditions,
+  ErrorText,
+  CountryItem,
+  ScreenContainer,
+  ArrowBackButton,
+} from '@bookmarkly/ui';
 import { Pressable, View } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/button/Button';
 import { CheckBox } from 'react-native-elements';
-import { BottomSheet } from '@/components/bottom-sheet/BottomSheet';
-import { TermsAndConditions } from '@/components/modal/TermsAndConditions';
-import { baseColors } from '@assets/theme/base-theme';
+import { baseColors, APP_ROUTES } from '@bookmarkly/shared/utils';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 import { router } from 'expo-router';
-import { ErrorText } from '@/components/ui/ErrorText';
 import { twMerge } from 'tailwind-merge';
-import { CountryItem } from '@/components/CountryItem';
 import countryList, { Country } from 'country-list';
 import { debounce } from 'lodash-es';
 import { useTranslation } from 'react-i18next';
-import { ScreenContainer } from '@/components/ui/ScreenContainer';
-import { ArrowBackButton } from '@/components/button/ArrowBackButton';
 import { ScreenWidth } from 'react-native-elements/dist/helpers';
 import countryTelData, { Country as PhoneCountryCode } from 'country-telephone-data';
 import { authServices, storeActions, useAppDispatch } from '@bookmarkly/data-access';
@@ -28,7 +30,6 @@ import { TAddUser, TUserSettings } from '@bookmarkly/shared/types';
 import { checkPushNotificationsStatus } from '@/providers/push-notification';
 import { getSystemLanguage } from '@/providers/localization';
 import { getSystemAppearance } from '@/providers/apparence';
-import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 interface SelectCountryBottomSheetProps {
   countries: Country[];

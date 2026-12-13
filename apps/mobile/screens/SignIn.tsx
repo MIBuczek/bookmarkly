@@ -1,29 +1,21 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { ThemedText } from '@/components/ui/ThemedText';
+import { ThemedText, Input, Button, ScreenContainer, BottomSheet, IconSymbol, ErrorText, Logo } from '@bookmarkly/ui';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/button/Button';
 import { Controller, useForm } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { RootState, storeActions, useAppDispatch, useAppSelector, authServices } from '@bookmarkly/data-access';
 import { useTranslation } from 'react-i18next';
-import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { useToast } from 'react-native-toast-notifications';
-import { BottomSheet } from '@/components/bottom-sheet/BottomSheet';
 import countryTelData, { Country } from 'country-telephone-data';
 import { FlatList } from 'react-native-gesture-handler';
 import { ScreenWidth } from 'react-native-elements/dist/helpers';
 import { twMerge } from 'tailwind-merge';
 import CountryFlag from 'react-native-country-flag';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import { Colors } from '@/constants/colors';
+import { Colors, APP_ROUTES } from '@bookmarkly/shared/utils';
 import { debounce } from 'lodash-es';
-import { ErrorText } from '@/components/ui/ErrorText';
 import { getSystemLanguage } from '@/providers/localization';
-import Logo from '@/components/Logo';
-import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 export type PhoneCodeItemProps = Country & {
   className?: string;
