@@ -12,6 +12,13 @@ const compat = new FlatCompat({
 export default [
   ...compat.extends('expo'),
   {
-    ignores: ['.expo/*', 'node_modules/*', 'babel.config.js'],
+    ignores: [
+      '**/.expo/*',
+      '**/node_modules/*',
+      '**/babel.config.js',
+      '**/metro.config.js',
+      '**/jest.config.js',
+      '**/dist/*',
+    ],
   },
 ];

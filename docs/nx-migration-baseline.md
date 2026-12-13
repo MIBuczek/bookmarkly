@@ -2,6 +2,8 @@
 
 Tracking issue: [#10](https://github.com/MIBuczek/bookmarkly/issues/10)
 
+> Paths in this document describe the pre-Phase-2 layout (app at the repository root). Since Phase 2 they live under `apps/mobile/`.
+
 This document records the starting point for the Nx monorepo migration. It is intentionally short and should be updated if the baseline changes before Phase 1 starts.
 
 ## Environment

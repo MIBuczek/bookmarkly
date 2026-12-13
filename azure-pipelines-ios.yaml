@@ -34,7 +34,7 @@ steps:
     displayName: 'Install dependencies'
 
   # Check for TypeScript errors
-  - script: npx tsc --noEmit
+  - script: npx tsc --noEmit -p apps/mobile/tsconfig.json
     displayName: 'Type Check'
 
   # Use your Expo lint command (which triggers ESLint 9)
@@ -42,5 +42,5 @@ steps:
     displayName: 'Run Linting'
 
   # Run Jest tests
-  - script: npm test -- --ci --maxWorkers=2
+  - script: npx nx run mobile:test -- --ci --maxWorkers=2
     displayName: 'Run Tests'
