@@ -12,7 +12,7 @@
     "ios": "nx run mobile:run-ios",
     "web": "nx run mobile:serve",
     "test": "nx run mobile:test",
-    "test:watch": "nx run mobile:test --watchAll",
+    "test:watch": "nx run mobile:test --watch",
     "lint": "nx run mobile:lint",
     "typecheck": "nx run mobile:typecheck",
     "format": "prettier --write .",
@@ -23,7 +23,7 @@
   "lint-staged": {
     "**/*.{js,jsx,ts,tsx}": [
       "eslint --fix",
-      "prettier --write ."
+      "prettier --write --ignore-unknown"
     ]
   },
   "devDependencies": {
@@ -32,6 +32,7 @@
     "@eslint/eslintrc": "^3.3.3",
     "@expo/cli": "~54.0.16",
     "@nx/eslint": "22.7.12",
+    "@nx/eslint-plugin": "22.7.12",
     "@nx/expo": "22.7.12",
     "@nx/jest": "22.7.12",
     "@nx/react-native": "22.7.12",
