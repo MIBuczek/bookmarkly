@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
+
 export type TSettingsOptions = 'avatar' | 'notification' | 'appearance' | 'language' | 'storage' | 'none';
-export type TSettingsContent = { [x in TSettingsOptions]: React.ReactNode | null };
+export type TSettingsContent = { [x in TSettingsOptions]: ReactNode | null };
 export type TSettingsContentSize = { [x in TSettingsOptions]: number };
 
 export const LAND_OPTIONS = [

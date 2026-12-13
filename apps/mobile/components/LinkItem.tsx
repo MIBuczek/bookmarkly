@@ -10,7 +10,7 @@ import { FadeInView } from '@/components/ui/FadeInView';
 import { ModalBackDrop } from '@/components/modal/ModalBackDrop';
 import { DeleteItemModal } from '@/components/modal/DeleteItemModal';
 import { TLink } from '@bookmarkly/shared/types';
-import { APP_ROUTES } from '@/utils/routes';
+import { APP_ROUTES } from '@bookmarkly/shared/utils';
 import ActionLinkItemBottomSheet from '@/components/bottom-sheet/ActionLinkItemBottomSheet';
 
 interface LinkItemProps {

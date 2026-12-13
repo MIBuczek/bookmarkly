@@ -24,20 +24,20 @@ import { debounce } from 'lodash-es';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { getSystemLanguage } from '@/providers/localization';
 import Logo from '@/components/Logo';
-import { APP_ROUTES } from '@/utils/routes';
+import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 export type PhoneCodeItemProps = Country & {
   className?: string;
   onPress: () => void;
 };
 
-export const PhoneCodeItem = memo(function({
-                                             onPress,
-                                             name,
-                                             dialCode,
-                                             iso2,
-                                             className,
-                                           }: Readonly<PhoneCodeItemProps>) {
+export const PhoneCodeItem = memo(function ({
+  onPress,
+  name,
+  dialCode,
+  iso2,
+  className,
+}: Readonly<PhoneCodeItemProps>) {
   return (
     <Pressable
       onPress={onPress}
@@ -220,7 +220,9 @@ export default function SignInScreen() {
           <Button type={'primary'} title={t('login')} buttonClassName={'mt-auto'} onPress={handleSubmit(onSubmit)} />
         </View>
         <View className="w-full flex-row items-center justify-center gap-2">
-          <ThemedText type="default" size={'sm'}>{t('not_a_member')}</ThemedText>
+          <ThemedText type="default" size={'sm'}>
+            {t('not_a_member')}
+          </ThemedText>
           <Pressable
             onPress={() => {
               router.navigate(APP_ROUTES.SIGN_UP);

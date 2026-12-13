@@ -29,7 +29,7 @@ import { TAddUser, TUserSettings } from '@bookmarkly/shared/types';
 import { checkPushNotificationsStatus } from '@/providers/push-notification';
 import { getSystemLanguage } from '@/providers/localization';
 import { getSystemAppearance } from '@/providers/apparence';
-import { APP_ROUTES } from '@/utils/routes';
+import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 interface SelectCountryBottomSheetProps {
   countries: Country[];

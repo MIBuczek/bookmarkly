@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import authServices from '@/services/auth.services';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { ArrowBackButton } from '@/components/button/ArrowBackButton';
-import { APP_ROUTES } from '@/utils/routes';
+import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 const CELL_COUNT = 6;
 const START_COUNT_DOWN = 90;

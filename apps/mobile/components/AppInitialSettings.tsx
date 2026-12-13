@@ -7,8 +7,7 @@ import { RootState, useAppSelector } from '@/store';
 import * as SplashScreen from 'expo-splash-screen';
 import { router } from 'expo-router';
 import { useFonts } from 'expo-font';
-import { APP_ROUTES } from '@/utils/routes';
-
+import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 export default function AppInitialSettings({ children }: PropsWithChildren) {
   const { checkToken } = useAuthGuard();
@@ -61,7 +60,6 @@ export default function AppInitialSettings({ children }: PropsWithChildren) {
       void initColorSchema();
     });
   }, [loaded]);
-
 
   return children;
 }

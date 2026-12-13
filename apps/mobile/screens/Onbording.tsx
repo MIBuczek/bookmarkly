@@ -11,7 +11,7 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { ScreenHeight } from 'react-native-elements/dist/helpers';
 import { RootState, storeActions, useAppDispatch, useAppSelector } from '@/store';
 import Logo from '@/components/Logo';
-import { APP_ROUTES } from '@/utils/routes';
+import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 interface SingleSlideDotProps {
   isActive: boolean;
@@ -66,8 +66,12 @@ const SlideText = ({ title, description, isActive }: Readonly<SlideTextProps>) =
       }}
       className="flex items-start justify-start gap-6 py-6"
     >
-      <ThemedText type={'title'} size={'2xl'}>{title}</ThemedText>
-      <ThemedText type={'default'} size={'sm'}>{description}</ThemedText>
+      <ThemedText type={'title'} size={'2xl'}>
+        {title}
+      </ThemedText>
+      <ThemedText type={'default'} size={'sm'}>
+        {description}
+      </ThemedText>
     </Animated.View>
   );
 };
@@ -133,7 +137,7 @@ export default function OnboardingScreen() {
 
   return (
     <ScreenContainer>
-      <View className="flex items-center justify-center bg-primary-100 dark:bg-primary-200 rounded-t-lg">
+      <View className="flex items-center justify-center rounded-t-lg bg-primary-100 dark:bg-primary-200">
         <Logo className={'w-full bg-primary-300 dark:bg-primary-300'} />
         {swipeContent[slideIndex].img}
       </View>

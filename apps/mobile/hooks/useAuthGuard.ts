@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { storeActions, useAppDispatch, useAppSelector } from '@/store';
 import authServices from '@/services/auth.services';
-import { APP_ROUTES } from '@/utils/routes';
+import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 export const useAuthGuard = () => {
   const router = useRouter();
@@ -12,8 +12,6 @@ export const useAuthGuard = () => {
   const checkUser = useMemo(() => {
     return isLoggedIn;
   }, [isLoggedIn]);
-  
-  
 
   const checkToken = useCallback(async () => {
     if (!token) {
@@ -23,7 +21,6 @@ export const useAuthGuard = () => {
     }
 
     try {
-
       const { valid, user } = await authServices.verifySession();
 
       if (valid && user) {

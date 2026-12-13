@@ -2,6 +2,7 @@ const expoPreset = require('jest-expo/jest-preset');
 
 module.exports = {
   preset: 'jest-expo',
+  passWithNoTests: true,
   moduleNameMapper: {
     ...expoPreset.moduleNameMapper,
     '^@/(.*)$': '<rootDir>/$1',
