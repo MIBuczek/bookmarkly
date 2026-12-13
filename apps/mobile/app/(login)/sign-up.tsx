@@ -1,3 +1,3 @@
-import SignUpScreen from '@/screens/SignUp';
+import { SignUpScreen } from '@bookmarkly/features/auth';
 
 export default SignUpScreen;

@@ -85,7 +85,7 @@ export default function VerifyCodeScreen() {
           textContentType="oneTimeCode"
           renderCell={({ index, symbol, isFocused }) => (
             <Text
-              className="m-2 rounded-lg text-primary-500"
+              className="text-primary-500 m-2 rounded-lg"
               key={index}
               style={[styles.cell, isFocused && styles.focusCell]}
               onLayout={getCellOnLayoutHandler(index)}

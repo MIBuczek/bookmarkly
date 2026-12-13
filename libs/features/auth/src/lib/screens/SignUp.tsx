@@ -27,9 +27,9 @@ import countryTelData, { Country as PhoneCountryCode } from 'country-telephone-d
 import { authServices, storeActions, useAppDispatch } from '@bookmarkly/data-access';
 import { useToast } from 'react-native-toast-notifications';
 import { TAddUser, TUserSettings } from '@bookmarkly/shared/types';
-import { checkPushNotificationsStatus } from '@/providers/push-notification';
-import { getSystemLanguage } from '@/providers/localization';
-import { getSystemAppearance } from '@/providers/apparence';
+import { checkPushNotificationsStatus } from '../providers/push-notification';
+import { getSystemLanguage } from '../providers/localization';
+import { getSystemAppearance } from '../providers/apparence';
 
 interface SelectCountryBottomSheetProps {
   countries: Country[];
@@ -76,7 +76,7 @@ const SelectCountryBottomSheet = ({
       <View className={'px-4 py-6'}>
         <Input placeholder={t('search_your_country')} value={searchPhase} onChangeText={setSearchPhase} />
       </View>
-      <View className={'flex h-5/6 items-start border-t-primary-500 py-2'}>
+      <View className={'border-t-primary-500 flex h-5/6 items-start py-2'}>
         <FlatList
           style={{ width: ScreenWidth }}
           data={filteredCountries}
@@ -86,7 +86,7 @@ const SelectCountryBottomSheet = ({
               isoCode={code}
               icon={false}
               countryName={name}
-              className={`rounded-none border-0 border-b border-dark-100 px-4 py-6 ${code === selectedCountry.code ? 'bg-primary-200' : 'bg-transparent'}`}
+              className={`border-dark-100 rounded-none border-0 border-b px-4 py-6 ${code === selectedCountry.code ? 'bg-primary-200' : 'bg-transparent'}`}
               onPress={() => handleSelection({ name, code })}
             />
           )}

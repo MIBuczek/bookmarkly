@@ -1,3 +1,3 @@
-import VerifyCodeScreen from '@/screens/VerifyCode';
+import { VerifyCodeScreen } from '@bookmarkly/features/auth';
 
 export default VerifyCodeScreen;
