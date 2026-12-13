@@ -162,7 +162,7 @@ export default function SignInScreen() {
       reset(INITIAL_LOGIN_FORM);
     } catch (e) {
       toast.show('[Error] : Wrong phone number', { type: 'error' });
-      console.log(e);
+      console.error('[onSubmit]:', e);
     }
   };
 

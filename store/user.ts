@@ -1,7 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Country } from 'country-telephone-data';
 import { TUser, TUserSettings } from '@/types/uset.type';
-import { reduxStorage } from '@/store/storage';
 
 type UserState = {
   user: TUser | null;
@@ -53,11 +52,9 @@ export const userSlice = createSlice({
       state.termsAndConditions = action.payload.termsAndConditions;
     },
     updateUserSettings: (state, action: PayloadAction<TUserSettings>) => {
-      state.user!.settings = Object.assign(state.user!.settings, action.payload);
+      if (!state.user) return;
+      state.user.settings = { ...state.user.settings, ...action.payload };
     },
-    logout: () => {
-      void reduxStorage.clearStorage();
-      return { ...initialState };
-    },
+    logout: () => ({ ...initialState }),
   },
 });

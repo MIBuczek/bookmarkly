@@ -160,7 +160,7 @@ export const Language = ({ handleClose }: SettingsProps) => {
       await updateSettings({ language: lang });
       await i18n.changeLanguage(lang);
     } catch (error) {
-      console.log('[applyChanges]:', error);
+      console.error('[applyChanges]:', error);
     } finally {
       handleClose();
     }
@@ -284,7 +284,7 @@ export const Avatars = ({ avatar, updateAvatar, handleClose }: Readonly<AvatarsP
       await updateSettings({ avatar: selectedAvatar.seed });
       updateAvatar(selectedAvatar);
     } catch (error) {
-      console.log('[applyChanges]:', error);
+      console.error('[applyChanges]:', error);
     } finally {
       handleClose();
     }
