@@ -1,16 +1,10 @@
 import React, { memo, useCallback, useState } from 'react';
 import { Pressable, TouchableOpacity, View } from 'react-native';
-import { ThemedText } from '@/components/ui/ThemedText';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import { baseColors } from '@assets/theme/base-theme';
+import { ThemedText, IconSymbol, Tags, FadeInView, ModalBackDrop, DeleteItemModal } from '@bookmarkly/ui';
+import { baseColors, APP_ROUTES } from '@bookmarkly/shared/utils';
 import { router } from 'expo-router';
 import { storeActions, useAppDispatch } from '@bookmarkly/data-access';
-import { Tags } from '@/components/Tags';
-import { FadeInView } from '@/components/ui/FadeInView';
-import { ModalBackDrop } from '@/components/modal/ModalBackDrop';
-import { DeleteItemModal } from '@/components/modal/DeleteItemModal';
 import { TLink } from '@bookmarkly/shared/types';
-import { APP_ROUTES } from '@bookmarkly/shared/utils';
 import ActionLinkItemBottomSheet from '@/components/bottom-sheet/ActionLinkItemBottomSheet';
 
 interface LinkItemProps {

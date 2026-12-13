@@ -1,7 +1,7 @@
 import { PropsWithChildren, useCallback, useEffect } from 'react';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { useTranslation } from 'react-i18next';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { useColorScheme } from '@bookmarkly/ui';
 import { useColorScheme as useNativeWindColorScheme } from 'nativewind/dist/stylesheet';
 import { RootState, useAppSelector } from '@bookmarkly/data-access';
 import * as SplashScreen from 'expo-splash-screen';

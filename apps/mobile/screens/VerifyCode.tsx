@@ -1,15 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ThemedText } from '@/components/ui/ThemedText';
+import { ThemedText, Button, ScreenContainer, ArrowBackButton } from '@bookmarkly/ui';
 import { CodeField, Cursor, useBlurOnFulfill, useClearByFocusCell } from 'react-native-confirmation-code-field';
-import { Button } from '@/components/button/Button';
-import { baseColors } from '@assets/theme/base-theme';
+import { baseColors, APP_ROUTES } from '@bookmarkly/shared/utils';
 import { useRouter } from 'expo-router';
 import { RootState, storeActions, useAppDispatch, useAppSelector, authServices } from '@bookmarkly/data-access';
 import { useTranslation } from 'react-i18next';
-import { ScreenContainer } from '@/components/ui/ScreenContainer';
-import { ArrowBackButton } from '@/components/button/ArrowBackButton';
-import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 const CELL_COUNT = 6;
 const START_COUNT_DOWN = 90;

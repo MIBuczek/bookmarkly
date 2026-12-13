@@ -1,0 +1,30 @@
+import { Button } from './Button';
+import { View } from 'react-native';
+import React, { PropsWithChildren } from 'react';
+import { twMerge } from 'tailwind-merge';
+
+interface ActionButtonProps extends PropsWithChildren {
+  title?: string;
+  onPress: () => void;
+  containerClassName?: string;
+  buttonClassName?: string;
+}
+
+export const ActionButton = ({
+  title,
+  onPress,
+  children,
+  containerClassName,
+  buttonClassName,
+}: Readonly<ActionButtonProps>) => (
+  <View
+    className={twMerge(
+      'bg-primary-100 mb-8 flex h-12 w-full items-center justify-center rounded-xl px-4',
+      containerClassName,
+    )}
+  >
+    <Button buttonClassName={buttonClassName} type={'primary'} title={title} onPress={onPress}>
+      {children}
+    </Button>
+  </View>
+);

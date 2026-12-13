@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import React from 'react';
-import { Colors } from '@/constants/colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { Colors } from '@bookmarkly/shared/utils';
+import { useColorScheme } from '@bookmarkly/ui';
 
 export default function DashboardLayout() {
   const colorScheme = useColorScheme();

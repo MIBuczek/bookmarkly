@@ -1,18 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ThemedText } from '@/components/ui/ThemedText';
+import { ThemedText, Button, Input, ActionButton, ScreenContainer } from '@bookmarkly/ui';
 import { FlatList, LayoutAnimation, Platform, TouchableOpacity, UIManager, View } from 'react-native';
 import { AntDesign } from '@expo/vector-icons';
-import { Button } from '@/components/button/Button';
-import { Input } from '@/components/ui/Input';
-import { baseColors } from '@assets/theme/base-theme';
+import { baseColors } from '@bookmarkly/shared/utils';
 import { twMerge } from 'tailwind-merge';
 import { useAppSelector } from '@bookmarkly/data-access';
 import LinkItem from '@/components/LinkItem';
-import { ActionButton } from '@/components/button/ActionButton';
 import { NewLinkForm } from '@/components/forms/NewLinkForm';
 import { useTranslation } from 'react-i18next';
 import { TLink } from '@bookmarkly/shared/types';
-import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { useLoadLinks } from '@/hooks/useLoadLinks';
 
 if (Platform.OS === 'android') {

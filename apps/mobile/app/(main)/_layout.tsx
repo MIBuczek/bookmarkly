@@ -1,9 +1,7 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { HapticTab } from '@/components/ui/HapticTab';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import { Colors } from '@/constants/colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { HapticTab, IconSymbol, useColorScheme } from '@bookmarkly/ui';
+import { Colors } from '@bookmarkly/shared/utils';
 
 export default function MainLayout() {
   const colorScheme = useColorScheme();
