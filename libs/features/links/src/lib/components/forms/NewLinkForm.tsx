@@ -6,7 +6,7 @@ import { ThemedText, Input, Button, BottomSheet, useColorScheme } from '@bookmar
 import * as Clipboard from 'expo-clipboard';
 import { FontAwesome, Octicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { LinkForm } from '@/components/forms/LinkForm';
+import { LinkForm } from './LinkForm';
 import { Colors } from '@bookmarkly/shared/utils';
 import { twMerge } from 'tailwind-merge';
 import { useTranslation } from 'react-i18next';
@@ -97,7 +97,7 @@ export const NewLinkForm = ({ visible, onRequestClose }: Readonly<NewLinkFormPro
             >
               <View
                 className={twMerge(
-                  'absolute right-0 top-0 h-[50px] flex-row gap-1 rounded-r-xl border-2 border-primary-500 bg-primary-500 p-1',
+                  'border-primary-500 bg-primary-500 absolute right-0 top-0 h-[50px] flex-row gap-1 rounded-r-xl border-2 p-1',
                   metadataGenerated ? 'border-gray-800 bg-gray-600' : '',
                 )}
               >

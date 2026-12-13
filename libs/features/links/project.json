@@ -1,0 +1,30 @@
+{
+  "name": "links",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/features/links/src",
+  "projectType": "library",
+  "tags": [
+    "type:feature",
+    "scope:mobile"
+  ],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "options": {
+        "outputPath": "dist/libs/features/links",
+        "main": "libs/features/links/src/index.ts",
+        "tsConfig": "libs/features/links/tsconfig.lib.json",
+        "assets": []
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npx tsc --noEmit -p libs/features/links/tsconfig.lib.json"
+      }
+    }
+  }
+}

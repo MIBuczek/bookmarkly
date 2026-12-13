@@ -5,11 +5,11 @@ import { AntDesign } from '@expo/vector-icons';
 import { baseColors } from '@bookmarkly/shared/utils';
 import { twMerge } from 'tailwind-merge';
 import { useAppSelector } from '@bookmarkly/data-access';
-import LinkItem from '@/components/LinkItem';
-import { NewLinkForm } from '@/components/forms/NewLinkForm';
+import LinkItem from '../components/LinkItem';
+import { NewLinkForm } from '../components/forms/NewLinkForm';
 import { useTranslation } from 'react-i18next';
 import { TLink } from '@bookmarkly/shared/types';
-import { useLoadLinks } from '@/hooks/useLoadLinks';
+import { useLoadLinks } from '../useLoadLinks';
 
 if (Platform.OS === 'android') {
   if (UIManager.setLayoutAnimationEnabledExperimental) {
