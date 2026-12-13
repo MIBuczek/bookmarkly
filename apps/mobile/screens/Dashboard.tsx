@@ -11,7 +11,7 @@ import LinkItem from '@/components/LinkItem';
 import { ActionButton } from '@/components/button/ActionButton';
 import { NewLinkForm } from '@/components/forms/NewLinkForm';
 import { useTranslation } from 'react-i18next';
-import { TLink } from '@/types/links.type';
+import { TLink } from '@bookmarkly/shared/types';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { useLoadLinks } from '@/hooks/useLoadLinks';
 

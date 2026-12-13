@@ -52,6 +52,16 @@ export default [
     },
   },
   {
+    files: ['**/*.{ts,tsx}'],
+    settings: {
+      'import/resolver': {
+        typescript: {
+          project: ['apps/mobile/tsconfig.json', 'libs/**/tsconfig.json'],
+        },
+      },
+    },
+  },
+  {
     ignores: [
       '**/.expo/*',
       '**/node_modules/*',

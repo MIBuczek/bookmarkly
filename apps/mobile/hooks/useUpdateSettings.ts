@@ -1,4 +1,4 @@
-import { TUserSettings } from '@/types/uset.type';
+import { TUserSettings } from '@bookmarkly/shared/types';
 import { useToast } from 'react-native-toast-notifications';
 import userServices from '@/services/user.service';
 import { storeActions, useAppDispatch, useAppSelector } from '@/store';
@@ -9,7 +9,9 @@ export function useUpdateSettings() {
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.user);
 
-  const getSelectedSettings = <T extends string | boolean | number | ThemeType>(key: keyof TUserSettings): T | undefined => {
+  const getSelectedSettings = <T extends string | boolean | number | ThemeType>(
+    key: keyof TUserSettings,
+  ): T | undefined => {
     return user?.settings?.[key] as T;
   };
 

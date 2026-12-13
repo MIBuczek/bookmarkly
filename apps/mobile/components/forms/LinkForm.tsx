@@ -14,7 +14,7 @@ import { cloneDeep, isNumber } from 'lodash-es';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useTranslation } from 'react-i18next';
-import { TLink } from '@/types/links.type';
+import { TLink } from '@bookmarkly/shared/types';
 import linkServices from '@/services/link.services';
 import { useToast } from 'react-native-toast-notifications';
 

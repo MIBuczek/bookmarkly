@@ -1,5 +1,5 @@
-import { TCreateLink, TUpdateLink } from '@/types/links.type';
-import { TAddUser, TUserSettings } from '@/types/uset.type';
+import { TCreateLink, TUpdateLink } from './links.type';
+import { TAddUser, TUserSettings } from './uset.type';
 
 type TSignItPayload = {
   phone: string;

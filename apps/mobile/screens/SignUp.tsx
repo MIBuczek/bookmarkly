@@ -25,7 +25,7 @@ import countryTelData, { Country as PhoneCountryCode } from 'country-telephone-d
 import authServices from '@/services/auth.services';
 import { storeActions, useAppDispatch } from '@/store';
 import { useToast } from 'react-native-toast-notifications';
-import { TAddUser, TUserSettings } from '@/types/uset.type';
+import { TAddUser, TUserSettings } from '@bookmarkly/shared/types';
 import { checkPushNotificationsStatus } from '@/providers/push-notification';
 import { getSystemLanguage } from '@/providers/localization';
 import { getSystemAppearance } from '@/providers/apparence';
@@ -44,10 +44,10 @@ interface SelectCountryBottomSheetProps {
  */
 
 const SelectCountryBottomSheet = ({
-                                    countries,
-                                    selectedCountry,
-                                    handleSelection,
-                                  }: Readonly<SelectCountryBottomSheetProps>): React.JSX.Element => {
+  countries,
+  selectedCountry,
+  handleSelection,
+}: Readonly<SelectCountryBottomSheetProps>): React.JSX.Element => {
   const { t } = useTranslation();
 
   const [searchPhase, setSearchPhase] = useState('');
@@ -170,7 +170,7 @@ export default function SignUpScreen(): React.JSX.Element {
     const language = getSystemLanguage();
     const systemRegionCode = (language.regionCode || language.languageCode?.split('-')[1] || 'PL').toUpperCase();
 
-    const systemCountry = _countries.find(c => c.code === systemRegionCode);
+    const systemCountry = _countries.find((c) => c.code === systemRegionCode);
     if (systemCountry) {
       setValue('country', systemCountry);
     }

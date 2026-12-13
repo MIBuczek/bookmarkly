@@ -1,6 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Country } from 'country-telephone-data';
-import { TUser, TUserSettings } from '@/types/uset.type';
+import { TUser, TUserSettings } from '@bookmarkly/shared/types';
 
 type UserState = {
   user: TUser | null;

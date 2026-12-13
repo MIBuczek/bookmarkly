@@ -1,4 +1,4 @@
-import { TLink } from '@/types/links.type';
+import { TLink } from '@bookmarkly/shared/types';
 
 export const linksMock: TLink[] = [
   {
