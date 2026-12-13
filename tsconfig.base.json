@@ -1,0 +1,22 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@bookmarkly/shared/types": ["libs/shared/types/src/index.ts"],
+      "@bookmarkly/shared/utils": ["libs/shared/utils/src/index.ts"],
+      "@bookmarkly/data-access": ["libs/data-access/src/index.ts"],
+      "@bookmarkly/ui": ["libs/ui/src/index.ts"],
+      "@bookmarkly/features/auth": ["libs/features/auth/src/index.ts"],
+      "@bookmarkly/features/links": ["libs/features/links/src/index.ts"],
+      "@/*": ["apps/mobile/*"],
+      "@assets/*": ["apps/mobile/assets/*"],
+      "react-native-toast-notifications": [
+        "node_modules/react-native-toast-notifications/lib/typescript/index.d.ts"
+      ],
+      "react-native-toast-notifications/src/*": [
+        "node_modules/react-native-toast-notifications/lib/typescript/*"
+      ]
+    }
+  }
+}

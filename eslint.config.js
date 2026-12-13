@@ -1,4 +1,5 @@
 import { FlatCompat } from '@eslint/eslintrc';
+import nx from '@nx/eslint-plugin';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -11,6 +12,55 @@ const compat = new FlatCompat({
 
 export default [
   ...compat.extends('expo'),
+  {
+    files: ['**/*.{ts,tsx,js,jsx}'],
+    plugins: {
+      '@nx': nx,
+    },
+    rules: {
+      '@nx/enforce-module-boundaries': [
+        'error',
+        {
+          enforceBuildableLibDependency: true,
+          // The app imports its own files through the `@/` alias.
+          allowCircularSelfDependency: true,
+          allow: [],
+          depConstraints: [
+            {
+              sourceTag: 'type:app',
+              onlyDependOnLibsWithTags: ['type:feature', 'type:data-access', 'type:ui', 'type:util'],
+            },
+            {
+              sourceTag: 'type:feature',
+              onlyDependOnLibsWithTags: ['type:data-access', 'type:ui', 'type:util'],
+            },
+            {
+              sourceTag: 'type:data-access',
+              onlyDependOnLibsWithTags: ['type:util'],
+            },
+            {
+              sourceTag: 'type:ui',
+              onlyDependOnLibsWithTags: ['type:util'],
+            },
+            {
+              sourceTag: 'type:util',
+              onlyDependOnLibsWithTags: ['type:util'],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/*.{ts,tsx}'],
+    settings: {
+      'import/resolver': {
+        typescript: {
+          project: ['apps/mobile/tsconfig.json', 'libs/**/tsconfig.json'],
+        },
+      },
+    },
+  },
   {
     ignores: [
       '**/.expo/*',
