@@ -15,7 +15,7 @@ import { twMerge } from 'tailwind-merge';
 import CountryFlag from 'react-native-country-flag';
 import { Colors, APP_ROUTES } from '@bookmarkly/shared/utils';
 import { debounce } from 'lodash-es';
-import { getSystemLanguage } from '@/providers/localization';
+import { getSystemLanguage } from '../providers/localization';
 
 export type PhoneCodeItemProps = Country & {
   className?: string;
@@ -33,7 +33,7 @@ export const PhoneCodeItem = memo(function ({
     <Pressable
       onPress={onPress}
       className={twMerge(
-        `flex-row items-center justify-between gap-1 rounded-lg border border-dark-200 p-4`,
+        `border-dark-200 flex-row items-center justify-between gap-1 rounded-lg border p-4`,
         className,
       )}
     >
@@ -87,7 +87,7 @@ export const PhoneCodeBottomSheet: React.FC<Props> = ({ selectedItem, onDismiss,
       <View className={'h-20 px-4 py-6'}>
         <Input placeholder={'search'} value={searchPhase} onChangeText={setSearchPhase} />
       </View>
-      <View className={'flex-1 items-start border-t-primary-500 py-2'}>
+      <View className={'border-t-primary-500 flex-1 items-start py-2'}>
         <FlatList
           style={{ width: ScreenWidth }}
           data={filteredPhoneCodes}
@@ -143,7 +143,10 @@ export default function SignInScreen() {
   });
 
   const onSubmit = async (data: TLoginForm) => {
-    if (!selectedPhoneCodes) return toast.show('[Error] : Please select country', { type: 'error' });
+    if (!selectedPhoneCodes) {
+      toast.show('[Error] : Please select country', { type: 'error' });
+      return;
+    }
     try {
       const phone = `+${selectedPhoneCodes?.dialCode}${data.phone}`;
       await authServices.singIn({ phone });
@@ -176,7 +179,7 @@ export default function SignInScreen() {
   return (
     <ScreenContainer>
       <Logo className={'flex-1'} />
-      <View className="flex flex-1 items-start gap-6 border-t-2 border-t-primary-200 pt-10 dark:border-t-primary-300">
+      <View className="border-t-primary-200 dark:border-t-primary-300 flex flex-1 items-start gap-6 border-t-2 pt-10">
         <ThemedText type="title" className="font-extrabold" size={'3xl'}>
           {t('welcome')}
         </ThemedText>
@@ -186,12 +189,12 @@ export default function SignInScreen() {
             control={control}
             render={({ field: { value, onChange, onBlur } }) => (
               <>
-                <View className="flex h-fit w-full flex-row items-center rounded-xl border border-dark-400">
+                <View className="border-dark-400 flex h-fit w-full flex-row items-center rounded-xl border">
                   <Pressable
                     onPress={() => setShowDirectNumberList((prev) => !prev)}
-                    className="h-full flex-row items-center rounded-l-xl bg-primary-100 px-4 dark:bg-primary-200"
+                    className="bg-primary-100 dark:bg-primary-200 h-full flex-row items-center rounded-l-xl px-4"
                   >
-                    <ThemedText type="subtitle" className="font-semibold text-primary-600" size={'sm'}>
+                    <ThemedText type="subtitle" className="text-primary-600 font-semibold" size={'sm'}>
                       {selectedPhoneCodes ? `+${selectedPhoneCodes?.dialCode}` : '00'}
                     </ThemedText>
                   </Pressable>
@@ -219,7 +222,7 @@ export default function SignInScreen() {
               router.navigate(APP_ROUTES.SIGN_UP);
             }}
           >
-            <ThemedText type="subtitle" className="font-semibold text-primary-600" size={'sm'}>
+            <ThemedText type="subtitle" className="text-primary-600 font-semibold" size={'sm'}>
               {t('register')}
             </ThemedText>
           </Pressable>

@@ -1,5 +1,5 @@
 import { PropsWithChildren, useCallback, useEffect } from 'react';
-import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { useAuthGuard } from '@bookmarkly/features/auth';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '@bookmarkly/ui';
 import { useColorScheme as useNativeWindColorScheme } from 'nativewind/dist/stylesheet';

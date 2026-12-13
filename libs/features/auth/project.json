@@ -1,0 +1,30 @@
+{
+  "name": "auth",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/features/auth/src",
+  "projectType": "library",
+  "tags": [
+    "type:feature",
+    "scope:mobile"
+  ],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "options": {
+        "outputPath": "dist/libs/features/auth",
+        "main": "libs/features/auth/src/index.ts",
+        "tsConfig": "libs/features/auth/tsconfig.lib.json",
+        "assets": []
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npx tsc --noEmit -p libs/features/auth/tsconfig.lib.json"
+      }
+    }
+  }
+}
