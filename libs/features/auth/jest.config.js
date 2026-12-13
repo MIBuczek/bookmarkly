@@ -7,5 +7,4 @@ module.exports = {
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'html'],
   coverageDirectory: '../../../coverage/libs/features/auth',
-  passWithNoTests: true,
 };

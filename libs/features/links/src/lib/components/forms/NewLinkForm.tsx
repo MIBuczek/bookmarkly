@@ -1,4 +1,3 @@
-import * as yup from 'yup';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { TouchableOpacity, View } from 'react-native';
@@ -13,10 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { TLink } from '@bookmarkly/shared/types';
 import { linkServices } from '@bookmarkly/data-access';
 import { useToast } from 'react-native-toast-notifications';
-
-const newLinkFormSchema = yup.object().shape({
-  url: yup.string().url('url_pattern').required('url_required'),
-});
+import { newLinkFormSchema } from '../../schemas';
 
 type TNewLinkForm = {
   url: string;

@@ -63,6 +63,15 @@ export default [
     },
   },
   {
+    files: ['**/jest.setup.js'],
+    languageOptions: {
+      globals: {
+        jest: 'readonly',
+        afterAll: 'readonly',
+      },
+    },
+  },
+  {
     ignores: [
       '**/.expo/*',
       '**/node_modules/*',

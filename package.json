@@ -11,14 +11,17 @@
     "android": "nx run mobile:run-android",
     "ios": "nx run mobile:run-ios",
     "web": "nx run mobile:serve",
-    "test": "nx run mobile:test",
+    "test": "nx run-many -t test",
     "test:watch": "nx run mobile:test --watch",
     "lint": "nx run mobile:lint",
     "typecheck": "nx run mobile:typecheck",
     "format": "prettier --write .",
     "graph": "nx graph",
     "affected": "nx affected",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:mobile": "nx run mobile:test",
+    "test:affected": "nx affected -t test",
+    "verify": "nx affected -t lint test typecheck"
   },
   "lint-staged": {
     "**/*.{js,jsx,ts,tsx}": [
@@ -37,6 +40,7 @@
     "@nx/jest": "22.7.12",
     "@nx/js": "22.7.12",
     "@nx/react-native": "22.7.12",
+    "@testing-library/react-native": "^14.1.1",
     "@types/country-list": "^2.1.4",
     "@types/country-telephone-data": "^0.6.3",
     "@types/jest": "^29.5.14",
@@ -65,5 +69,9 @@
   },
   "engines": {
     "node": ">=20 <21"
+  },
+  "overrides": {
+    "react": "19.1.0",
+    "react-native": "0.81.5"
   }
 }

@@ -3,7 +3,6 @@ import { TouchableOpacity, View } from 'react-native';
 import { Input, Button, Tags, ErrorText, useColorScheme } from '@bookmarkly/ui';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import * as yup from 'yup';
 import { storeActions, useAppDispatch, linkServices } from '@bookmarkly/data-access';
 import { FontAwesome } from '@expo/vector-icons';
 import { Colors } from '@bookmarkly/shared/utils';
@@ -12,16 +11,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTranslation } from 'react-i18next';
 import { TLink } from '@bookmarkly/shared/types';
 import { useToast } from 'react-native-toast-notifications';
-
-const linkFormSchema = yup.object().shape({
-  title: yup.string().min(2, 'title_min_length').max(100, 'title_max_length').required('title_required'),
-  description: yup
-    .string()
-    .min(2, 'description_min_length')
-    .max(300, 'description_max_length')
-    .required('description_required'),
-  tag: yup.string().defined().default('').max(20, 'Tag cannot exceed 20 characters'),
-});
+import { linkFormSchema } from '../../schemas';
 
 type TLinkForm = {
   title: string;

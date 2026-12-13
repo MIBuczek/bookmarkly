@@ -1,7 +1,7 @@
 import { TUserSettings } from '@bookmarkly/shared/types';
 import { useToast } from 'react-native-toast-notifications';
 import { userServices, storeActions, useAppDispatch, useAppSelector } from '@bookmarkly/data-access';
-import { ThemeType } from '@/components/bottom-sheet/SettingsBottomSheet';
+import type { ThemeType } from '@/components/bottom-sheet/SettingsBottomSheet';
 
 export function useUpdateSettings() {
   const toast = useToast();
