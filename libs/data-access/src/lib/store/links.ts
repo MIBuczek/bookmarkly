@@ -29,7 +29,11 @@ export const linksSlice = createSlice({
       });
     },
     deleteLink: (state, action: PayloadAction<{ id: string }>) => {
-      state.links = [...state.links].filter((link) => link.id !== action.payload.id);
+      const nextLinks = state.links.filter((link) => link.id !== action.payload.id);
+      if (nextLinks.length !== state.links.length) {
+        state.total = Math.max(0, state.total - 1);
+      }
+      state.links = nextLinks;
     },
   },
 });

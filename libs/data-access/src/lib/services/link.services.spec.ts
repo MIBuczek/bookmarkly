@@ -1,0 +1,81 @@
+import { axiosInstance, API_URLS } from './utils';
+import linkServices from './link.services';
+import { linksMock } from '../mocks/links';
+import type { TCreateLink, TGeneratedMetadataLink } from '@bookmarkly/shared/types';
+
+jest.mock('./utils', () => ({
+  API_URLS: {
+    GENERATE_METADATA_URL: '/generate-metadata',
+    LINKS_URL: '/links',
+  },
+  axiosInstance: {
+    post: jest.fn(),
+    get: jest.fn(),
+    patch: jest.fn(),
+    delete: jest.fn(),
+  },
+}));
+
+const mockedPost = axiosInstance.post as jest.Mock;
+const mockedGet = axiosInstance.get as jest.Mock;
+const mockedPatch = axiosInstance.patch as jest.Mock;
+const mockedDelete = axiosInstance.delete as jest.Mock;
+
+const createLink = Object.fromEntries(
+  Object.entries(linksMock[0]).filter(([key]) => key !== 'id' && key !== 'createdAt'),
+) as TCreateLink;
+
+const metadata: TGeneratedMetadataLink = {
+  ...linksMock[0],
+  tags: undefined,
+  keywords: ['coding', 'mobile'],
+} as unknown as TGeneratedMetadataLink;
+
+describe('linkServices', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('generates metadata for a URL', async () => {
+    mockedPost.mockResolvedValue({ data: { data: metadata } });
+
+    await expect(linkServices.generateMetadata('https://example.com')).resolves.toEqual({ data: metadata });
+    expect(mockedPost).toHaveBeenCalledWith(API_URLS.GENERATE_METADATA_URL, { url: 'https://example.com' });
+  });
+
+  it('loads every link', async () => {
+    mockedGet.mockResolvedValue({ data: { links: linksMock, count: linksMock.length } });
+
+    await expect(linkServices.getAllLink()).resolves.toEqual({ links: linksMock, count: linksMock.length });
+    expect(mockedGet).toHaveBeenCalledWith(API_URLS.LINKS_URL);
+  });
+
+  it('adds a link', async () => {
+    mockedPost.mockResolvedValue({ data: { message: 'ok', data: linksMock[0] } });
+
+    await expect(linkServices.addLink(createLink)).resolves.toEqual({ message: 'ok', data: linksMock[0] });
+    expect(mockedPost).toHaveBeenCalledWith(API_URLS.LINKS_URL, { link: createLink });
+  });
+
+  it('updates a link', async () => {
+    const update = { title: 'Updated title' };
+    mockedPatch.mockResolvedValue({ data: { message: 'ok', data: { ...linksMock[0], ...update } } });
+
+    await expect(linkServices.updateLink(linksMock[0].id, update)).resolves.toEqual({
+      message: 'ok',
+      data: { ...linksMock[0], ...update },
+    });
+    expect(mockedPatch).toHaveBeenCalledWith(`${API_URLS.LINKS_URL}/${linksMock[0].id}`, { link: update });
+  });
+
+  it('deletes a link', async () => {
+    mockedDelete.mockResolvedValue({});
+
+    await expect(linkServices.deleteLink(linksMock[0].id)).resolves.toBeUndefined();
+    expect(mockedDelete).toHaveBeenCalledWith(`${API_URLS.LINKS_URL}/${linksMock[0].id}`);
+  });
+
+  it('wraps request errors with the method name', async () => {
+    mockedGet.mockRejectedValue(new Error('network'));
+
+    await expect(linkServices.getAllLink()).rejects.toThrow('[getAllLink]');
+  });
+});
