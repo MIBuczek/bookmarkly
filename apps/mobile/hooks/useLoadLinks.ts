@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
-import linkServices from '@/services/link.services';
-import { storeActions, useAppDispatch, useAppSelector } from '@/store';
+import { linkServices, storeActions, useAppDispatch, useAppSelector } from '@bookmarkly/data-access';
 import { useToast } from 'react-native-toast-notifications';
 import { router } from 'expo-router';
 import { APP_ROUTES } from '@bookmarkly/shared/utils';

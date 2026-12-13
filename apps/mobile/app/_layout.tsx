@@ -9,7 +9,7 @@ import '@/global.css';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
-import { persistor, store } from '@/store';
+import { persistor, store } from '@bookmarkly/data-access';
 import { I18nextProvider } from 'react-i18next';
 import i18Settings from '../i18n';
 import { ToastProvider } from 'react-native-toast-notifications';
@@ -25,7 +25,6 @@ import AppInitialSettings from '@/components/AppInitialSettings';
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-
   const colorScheme = useColorScheme();
 
   return (

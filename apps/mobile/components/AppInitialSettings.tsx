@@ -3,7 +3,7 @@ import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useColorScheme as useNativeWindColorScheme } from 'nativewind/dist/stylesheet';
-import { RootState, useAppSelector } from '@/store';
+import { RootState, useAppSelector } from '@bookmarkly/data-access';
 import * as SplashScreen from 'expo-splash-screen';
 import { router } from 'expo-router';
 import { useFonts } from 'expo-font';

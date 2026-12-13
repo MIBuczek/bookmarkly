@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useRouter } from 'expo-router';
-import { storeActions, useAppDispatch, useAppSelector } from '@/store';
-import authServices from '@/services/auth.services';
+import { storeActions, useAppDispatch, useAppSelector, authServices } from '@bookmarkly/data-access';
 import { APP_ROUTES } from '@bookmarkly/shared/utils';
 
 export const useAuthGuard = () => {

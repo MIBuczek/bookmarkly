@@ -3,7 +3,7 @@ import { ThemedText } from '@/components/ui/ThemedText';
 import React, { useCallback, useState } from 'react';
 import { baseColors } from '@assets/theme/base-theme';
 import { useLocalSearchParams } from 'expo-router/build/hooks';
-import { RootState, storeActions, useAppDispatch, useAppSelector } from '@/store';
+import { RootState, storeActions, useAppDispatch, useAppSelector, linkServices } from '@bookmarkly/data-access';
 import { ActionButton } from '@/components/button/ActionButton';
 import { Entypo, Feather, FontAwesome } from '@expo/vector-icons';
 import { formatDate } from '@bookmarkly/shared/utils';
@@ -20,7 +20,6 @@ import { useTranslation } from 'react-i18next';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { ArrowBackButton } from '@/components/button/ArrowBackButton';
 import { router } from 'expo-router';
-import linkServices from '@/services/link.services';
 import { useToast } from 'react-native-toast-notifications';
 import RedirectButton from '@/components/button/RedirectButton';
 

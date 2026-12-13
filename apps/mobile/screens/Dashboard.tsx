@@ -6,7 +6,7 @@ import { Button } from '@/components/button/Button';
 import { Input } from '@/components/ui/Input';
 import { baseColors } from '@assets/theme/base-theme';
 import { twMerge } from 'tailwind-merge';
-import { useAppSelector } from '@/store';
+import { useAppSelector } from '@bookmarkly/data-access';
 import LinkItem from '@/components/LinkItem';
 import { ActionButton } from '@/components/button/ActionButton';
 import { NewLinkForm } from '@/components/forms/NewLinkForm';
