@@ -139,3 +139,7 @@ ios
 dist
 
 .qodo
+
+# Nx
+.nx/cache
+.nx/workspace-data
