@@ -17,7 +17,6 @@ export function useUpdateSettings() {
     if (!user) return;
     try {
       const updatedSettings = Object.assign({ ...user.settings }, settings);
-      console.log(updatedSettings);
       await userServices.updateUserSettings({ settings: updatedSettings });
       dispatch(storeActions.user.updateUserSettings(updatedSettings));
       toast.show('Settings updated successfully', { type: 'success' });

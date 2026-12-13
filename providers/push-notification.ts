@@ -4,7 +4,7 @@ import * as Device from 'expo-device';
 
 export const checkPushNotificationsStatus = async () => {
   if (!Device.isDevice) {
-    console.log('Must use physical device for Push Notifications');
+    console.warn('Must use physical device for Push Notifications');
     return Notifications.PermissionStatus.UNDETERMINED;
   }
 
@@ -25,13 +25,13 @@ export const registerForPushNotificationsAsync = async () => {
     }
 
     if (finalStatus !== 'granted') {
-      console.log('Failed to get push token for push notification!');
+      console.warn('Failed to get push token for push notification!');
       return;
     }
 
     token = (await Notifications.getExpoPushTokenAsync()).data;
   } else {
-    console.log('Must use physical device for Push Notifications');
+    console.warn('Must use physical device for Push Notifications');
   }
 
   if (Platform.OS === 'android') {
