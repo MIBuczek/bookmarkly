@@ -4,7 +4,7 @@ Bookmarkly is an Expo/React Native bookmark manager organized as an Nx monorepo.
 
 ## Stack
 
-- Expo SDK 54, React Native 0.81, React 19
+- Expo SDK 57, React Native 0.86, React 19.2
 - Expo Router
 - Redux Toolkit and redux-persist
 - NativeWind/Tailwind CSS
@@ -41,10 +41,9 @@ npm start
 npx nx run mobile:start
 npx nx run mobile:ios
 npx nx run mobile:android
-npx nx run mobile:web
 ```
 
-iOS requires macOS and Xcode. Android requires the Android SDK and an emulator or device. The root aliases `npm run ios`, `npm run android`, and `npm run web` call the same targets.
+iOS requires macOS and Xcode. Android requires the Android SDK and an emulator or device. The root aliases `npm run ios` and `npm run android` call the same targets. The app targets iOS and Android only; web support was removed in the SDK 57 upgrade.
 
 ## Nx workflow
 
@@ -74,7 +73,6 @@ Root scripts are thin Nx wrappers. Prefer `npx nx ...` when you need a project-s
 | `npm start`             | Start the Expo dev server (`mobile:start`).    |
 | `npm run ios`           | Run the iOS app (`mobile:ios`; macOS only).    |
 | `npm run android`       | Run the Android app (`mobile:android`).        |
-| `npm run web`           | Start the web target (`mobile:web`).           |
 | `npm test`              | Run tests for every project.                   |
 | `npm run test:mobile`   | Run the app test suite only.                   |
 | `npm run test:watch`    | Run app tests in watch mode.                   |

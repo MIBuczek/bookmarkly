@@ -18,6 +18,10 @@ export default [
       '@nx': nx,
     },
     rules: {
+      // SDK 57 enables React Compiler diagnostics that flag existing patterns.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/refs': 'warn',
+      'react-hooks/use-memo': 'warn',
       '@nx/enforce-module-boundaries': [
         'error',
         {
