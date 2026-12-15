@@ -1,5 +1,6 @@
 import { FlatCompat } from '@eslint/eslintrc';
 import nx from '@nx/eslint-plugin';
+import globals from 'globals';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -61,9 +62,20 @@ export default [
     settings: {
       'import/resolver': {
         typescript: {
-          project: ['apps/mobile/tsconfig.json', 'libs/**/tsconfig.json'],
+          project: ['apps/mobile/tsconfig.json', 'apps/api/tsconfig.json', 'libs/**/tsconfig.json'],
         },
       },
+    },
+  },
+  {
+    files: ['apps/api/**/*.ts'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+    rules: {
+      'no-console': ['warn', { allow: ['warn', 'error', 'info'] }],
     },
   },
   {
@@ -84,8 +96,6 @@ export default [
       '**/jest.config.js',
       '**/tailwind.config.js',
       '**/dist/*',
-      // API lint integration is tracked in #42.
-      'apps/api/**',
     ],
   },
 ];

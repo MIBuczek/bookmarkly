@@ -1,6 +1,7 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
+  coverageDirectory: '<rootDir>/coverage',
   moduleDirectories: ['node_modules', 'src'], // This helps with your absolute imports like 'models/user'
   testPathIgnorePatterns: ['<rootDir>/dist/'],
   setupFiles: ['<rootDir>/jest.setup.js'],
