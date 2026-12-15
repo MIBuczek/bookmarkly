@@ -6,10 +6,10 @@
     "lines": 95
   },
   "minimum": {
-    "statements": 27,
-    "branches": 31,
-    "functions": 31,
-    "lines": 28
+    "statements": 47,
+    "branches": 49,
+    "functions": 52,
+    "lines": 47
   },
   "perProjectTarget": {
     "statements": 90,

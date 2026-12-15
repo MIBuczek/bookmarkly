@@ -114,7 +114,7 @@ export const registrationSchema: yup.ObjectSchema<TRegistrationForm> = yup.objec
     .string()
     .matches(/^[0-9]{9,15}$/, 'phone_number_digits')
     .required('phone_number_required'),
-  terms: yup.boolean().oneOf([true], 'terms_required'),
+  terms: yup.boolean().required('terms_required').oneOf([true], 'terms_required'),
 });
 
 export type TRegistrationForm = {
