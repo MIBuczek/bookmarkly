@@ -146,3 +146,8 @@ dist
 # Nx
 .nx/cache
 .nx/workspace-data
+
+# Local environment files
+.env
+.env.*
+!.env.example

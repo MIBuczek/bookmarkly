@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS",
+    "rootDir": "src",
+    "outDir": "dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "removeComments": true,
+    "baseUrl": "src",
+    "paths": {
+      "config/*": ["config/*"],
+      "controllers/*": ["controllers/*"],
+      "routes/*": ["routes/*"],
+      "models/*": ["models/*"],
+      "middleware/*": ["middleware/*"],
+      "types/*": ["types/*"],
+      "utils/*": ["utils/*"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

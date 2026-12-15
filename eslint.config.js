@@ -84,6 +84,8 @@ export default [
       '**/jest.config.js',
       '**/tailwind.config.js',
       '**/dist/*',
+      // API lint integration is tracked in #42.
+      'apps/api/**',
     ],
   },
 ];
