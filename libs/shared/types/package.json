@@ -6,6 +6,6 @@
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
   "dependencies": {
-    "expo-notifications": "*"
+    "expo-notifications": "~57.0.26"
   }
 }

@@ -1,5 +1,5 @@
 import { MMKV } from 'react-native-mmkv';
-import { IS_WEB, safeJsonParse } from '@bookmarkly/shared/utils';
+import { safeJsonParse } from '@bookmarkly/shared/utils';
 
 export const LOCAL_STORAGE_KEY = {
   ONBOARDING: 'ONBOARDING',
@@ -24,27 +24,14 @@ class LocalAppStorage {
   }
 
   getLocalData<T extends LocalStorageValueType>(key: KeyOfLocalStorage) {
-    if (IS_WEB) {
-      const _localData = sessionStorage.getItem(key);
-      if (!_localData) return null;
-      return safeJsonParse<T>(_localData);
-    }
     return this.getLocalStorageData<T>(key);
   }
 
   setLocalData<T extends LocalStorageValueType>(key: KeyOfLocalStorage, data: T) {
-    if (IS_WEB) {
-      sessionStorage.setItem(key, JSON.stringify(data));
-      return;
-    }
     this.setLocalStorageData(key, data);
   }
 
   deleteLocalData(key: KeyOfLocalStorage) {
-    if (IS_WEB) {
-      sessionStorage.removeItem(key);
-      return;
-    }
     this.deleteLocalStorageData(key);
   }
 

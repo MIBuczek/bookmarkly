@@ -7,7 +7,7 @@
   "types": "./src/index.d.ts",
   "dependencies": {
     "@dicebear/core": "^9.2.4",
-    "react": "*",
-    "react-native": "*"
+    "react": "19.2.3",
+    "react-native": "0.86.3"
   }
 }

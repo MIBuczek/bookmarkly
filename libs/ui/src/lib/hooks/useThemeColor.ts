@@ -7,11 +7,7 @@ import { Colors } from '@bookmarkly/shared/utils';
 import { useColorScheme } from './useColorScheme';
 
 export function useThemeColor(property: keyof typeof Colors.light & keyof typeof Colors.dark) {
-  const theme = useColorScheme() ?? 'light';
+  const theme = useColorScheme();
 
-  if (theme) {
-    return Colors[theme][property];
-  } else {
-    return Colors.light[property];
-  }
+  return Colors[theme][property];
 }

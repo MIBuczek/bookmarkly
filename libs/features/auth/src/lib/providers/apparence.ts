@@ -1,6 +1,5 @@
 import { Appearance } from 'react-native';
 
-export const getSystemAppearance = () => {
-  const colorScheme = Appearance.getColorScheme();
-  return colorScheme || 'light';
+export const getSystemAppearance = (): 'light' | 'dark' => {
+  return Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
 };
