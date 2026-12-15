@@ -8,6 +8,11 @@
   ],
   "scripts": {
     "start": "nx run mobile:start",
+    "api:dev": "nx run api:serve",
+    "api:build": "nx run api:build",
+    "api:test": "nx run api:test",
+    "api:lint": "nx run api:lint",
+    "api:typecheck": "nx run api:typecheck",
     "android": "nx run mobile:android",
     "ios": "nx run mobile:ios",
     "test": "nx run-many -t test",
@@ -69,7 +74,8 @@
     "ts-node": "10.9.1",
     "typescript": "^5.9.3",
     "@react-native/jest-preset": "0.86.3",
-    "expo": "~57.0.34"
+    "expo": "~57.0.34",
+    "globals": "^16.5.0"
   },
   "engines": {
     "node": ">=24 <25"

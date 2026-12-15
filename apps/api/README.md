@@ -8,7 +8,7 @@ Copy `.env.example` to `.env` and fill in the Cosmos DB and Twilio credentials. 
 
 ```bash
 npm install
-npm run dev -w @bookmarkly/api
+npm run api:dev
 ```
 
 The API listens on `http://localhost:3000` by default; routes are mounted under `/api` and Swagger is available at `/api-docs`.
@@ -16,10 +16,9 @@ The API listens on `http://localhost:3000` by default; routes are mounted under 
 ## Tests
 
 ```bash
-COSMOS_ENDPOINT='https://dummy.documents.azure.com:443/' \
-COSMOS_KEY='dHVtbXkta2V5LWZvci10ZXN0aW5nLXB1cnBvc2VzLW9ubHk=' \
-JWT_SECRET='test-secret' \
-npm test -w @bookmarkly/api
+npm run api:test
 ```
 
-Nx targets and Docker/deployment integration are tracked in #42 and #44.
+Jest injects dummy Cosmos, JWT, and Twilio values, so no local `.env` is required for tests.
+
+Use `npm run api:build`, `npm run api:lint`, and `npm run api:typecheck` for the other Nx targets. Docker/deployment integration is tracked in #44.
