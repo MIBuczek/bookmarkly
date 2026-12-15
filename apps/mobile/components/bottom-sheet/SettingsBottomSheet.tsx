@@ -94,8 +94,18 @@ export const Appearance = ({ handleClose }: SettingsProps) => {
           {t('font_size')}
         </ThemedText>
         <View className="flex-row items-center gap-2">
-          <FontButton icon={'minus'} disabled={fontSize <= 12} onPress={() => setFontSize((prev) => --prev)} />
-          <FontButton icon={'plus'} disabled={fontSize >= 18} onPress={() => setFontSize((prev) => ++prev)} />
+          <FontButton
+            icon={'minus'}
+            testID="font-minus"
+            disabled={fontSize <= 12}
+            onPress={() => setFontSize((prev) => --prev)}
+          />
+          <FontButton
+            icon={'plus'}
+            testID="font-plus"
+            disabled={fontSize >= 18}
+            onPress={() => setFontSize((prev) => ++prev)}
+          />
         </View>
       </View>
       <View className={'w-full flex-row items-center justify-between py-2'}>
@@ -103,8 +113,13 @@ export const Appearance = ({ handleClose }: SettingsProps) => {
           {t('color_theme')}
         </ThemedText>
         <View className="flex-row items-center gap-2">
-          <ThemeButton icon={'moon'} active={theme === 'dark'} onPress={() => setTheme('dark')} />
-          <ThemeButton icon={'sun.max'} active={theme === 'light'} onPress={() => setTheme('light')} />
+          <ThemeButton icon={'moon'} testID="theme-dark" active={theme === 'dark'} onPress={() => setTheme('dark')} />
+          <ThemeButton
+            icon={'sun.max'}
+            testID="theme-light"
+            active={theme === 'light'}
+            onPress={() => setTheme('light')}
+          />
         </View>
       </View>
       <SettingsFooter
@@ -193,10 +208,16 @@ export const Language = ({ handleClose }: SettingsProps) => {
 export const Storage = ({ handleClose }: SettingsProps) => {
   const { t } = useTranslation();
   const [showClearConfirmationModal, setShowClearConfirmationModal] = useState(false);
+  const [totalSize, setTotalSize] = useState('0.00');
 
-  const totalSize = useMemo(async () => {
-    const _size = await reduxStorage?.getTotalSize();
-    return (_size / (1024 * 1024)).toFixed(2);
+  useEffect(() => {
+    let active = true;
+    void reduxStorage?.getTotalSize().then((size) => {
+      if (active) setTotalSize((size / (1024 * 1024)).toFixed(2));
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -209,6 +230,7 @@ export const Storage = ({ handleClose }: SettingsProps) => {
           {t('storage_space')} {totalSize} (MB)
         </ThemedText>
         <TouchableOpacity
+          testID="clear-storage"
           className={'rounded-md border border-red-500 p-2'}
           onPress={() => {
             setShowClearConfirmationModal(true);
@@ -221,6 +243,7 @@ export const Storage = ({ handleClose }: SettingsProps) => {
         <Button type={'tertiary'} title={'Close'} onPress={handleClose} />
       </View>
       <ModalBackDrop
+        testID="storage-modal"
         visible={showClearConfirmationModal}
         onRequestClose={() => {
           setShowClearConfirmationModal(false);
@@ -297,6 +320,7 @@ export const Avatars = ({ avatar, updateAvatar, handleClose }: Readonly<AvatarsP
         {avatars.map((option, index) => (
           <TouchableOpacity
             key={`${option.seed}_${index}`}
+            testID={`avatar-${option.seed}`}
             onPress={() => {
               setSelectedAvatar(option);
             }}

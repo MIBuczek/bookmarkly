@@ -28,6 +28,8 @@ describe('useUpdateSettings', () => {
     jest.spyOn(userServices, 'updateUserSettings').mockResolvedValue({ message: 'ok' });
     const { result } = await renderHook(() => useUpdateSettings(), { wrapper: createWrapper(store) });
 
+    expect(result.current.getSelectedSettings('fontSize')).toBe(testSettings.fontSize);
+
     await act(async () => {
       await result.current.updateSettings({ ...testSettings, fontSize: 20 });
     });

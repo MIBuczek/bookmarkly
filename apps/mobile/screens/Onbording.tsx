@@ -10,9 +10,10 @@ import { APP_ROUTES } from '@bookmarkly/shared/utils';
 interface SingleSlideDotProps {
   isActive: boolean;
   onPress: () => void;
+  testID?: string;
 }
 
-const SingleSlideDot = ({ isActive, onPress }: Readonly<SingleSlideDotProps>) => {
+const SingleSlideDot = ({ isActive, onPress, testID }: Readonly<SingleSlideDotProps>) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -29,7 +30,7 @@ const SingleSlideDot = ({ isActive, onPress }: Readonly<SingleSlideDotProps>) =>
   });
 
   return (
-    <Pressable onPress={onPress}>
+    <Pressable testID={testID} onPress={onPress}>
       <Animated.View style={{ backgroundColor, height: 10, width: 10 }} className="size-3 rounded-full" />
     </Pressable>
   );
@@ -138,7 +139,12 @@ export default function OnboardingScreen() {
       <View className="flex-1">
         <View className="h-10 flex-row justify-start gap-3 py-2">
           {Object.keys(swipeContent).map((k) => (
-            <SingleSlideDot key={`single_dot_${k}`} isActive={k === slideIndex} onPress={() => setSlideIndex(k)} />
+            <SingleSlideDot
+              key={`single_dot_${k}`}
+              isActive={k === slideIndex}
+              onPress={() => setSlideIndex(k)}
+              testID={`slide-dot-${k}`}
+            />
           ))}
         </View>
         {Object.keys(swipeContent).map((k) => (

@@ -3,7 +3,7 @@ require('react-native-gesture-handler/jestSetup');
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
 
 jest.mock('@dicebear/core', () => ({
-  createAvatar: jest.fn(() => ({ toString: () => '<svg />' })),
+  createAvatar: jest.fn(() => ({ toString: () => '<svg />', toDataUri: () => 'data:image/svg+xml,<svg />' })),
 }));
 
 jest.mock('@dicebear/collection', () => ({ lorelei: {} }));
