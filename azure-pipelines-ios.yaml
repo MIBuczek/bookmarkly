@@ -29,7 +29,7 @@ steps:
 
   - task: NodeTool@0
     inputs:
-      versionSpec: '20.x'
+      versionSpec: '24.x'
     displayName: 'Install Node.js'
 
   # Cache dependencies to speed up subsequent runs
