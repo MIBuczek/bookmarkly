@@ -55,6 +55,15 @@ describe('linkServices', () => {
     expect(mockedPost).toHaveBeenCalledWith(API_URLS.LINKS_URL, { link: createLink });
   });
 
+  it('does not mutate the link payload', async () => {
+    mockedPost.mockResolvedValue({ data: { message: 'ok', data: linksMock[0] } });
+    const original = { ...createLink };
+
+    await linkServices.addLink(createLink);
+
+    expect(createLink).toEqual(original);
+  });
+
   it('updates a link', async () => {
     const update = { title: 'Updated title' };
     mockedPatch.mockResolvedValue({ data: { message: 'ok', data: { ...linksMock[0], ...update } } });
@@ -77,5 +86,29 @@ describe('linkServices', () => {
     mockedGet.mockRejectedValue(new Error('network'));
 
     await expect(linkServices.getAllLink()).rejects.toThrow('[getAllLink]');
+  });
+
+  it('wraps metadata errors', async () => {
+    mockedPost.mockRejectedValue(new Error('network'));
+
+    await expect(linkServices.generateMetadata('https://example.com')).rejects.toThrow('[generateMetadata]');
+  });
+
+  it('wraps add-link errors', async () => {
+    mockedPost.mockRejectedValue(new Error('network'));
+
+    await expect(linkServices.addLink(createLink)).rejects.toThrow('[addLink]');
+  });
+
+  it('wraps update-link errors', async () => {
+    mockedPatch.mockRejectedValue(new Error('network'));
+
+    await expect(linkServices.updateLink(linksMock[0].id, { title: 'Updated' })).rejects.toThrow('[updateLink]');
+  });
+
+  it('wraps delete-link errors', async () => {
+    mockedDelete.mockRejectedValue(new Error('network'));
+
+    await expect(linkServices.deleteLink(linksMock[0].id)).rejects.toThrow('[deleteLink]');
   });
 });

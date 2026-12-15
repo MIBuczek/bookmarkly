@@ -50,6 +50,15 @@ describe('authServices', () => {
     expect(mockedPost).toHaveBeenCalledWith(API_URLS.AUTH_SING_UP_URL, { body: signUpPayload });
   });
 
+  it('does not mutate the sign-up payload', async () => {
+    mockedPost.mockResolvedValue({ data: { message: 'ok' } });
+    const original = JSON.parse(JSON.stringify(signUpPayload));
+
+    await authServices.singUp(signUpPayload);
+
+    expect(signUpPayload).toEqual(original);
+  });
+
   it('verifies a code', async () => {
     mockedPost.mockResolvedValue({ data: { message: 'ok', user: {}, token: 'token' } });
 
@@ -75,5 +84,23 @@ describe('authServices', () => {
     mockedPost.mockRejectedValue(new Error('network'));
 
     await expect(authServices.singIn({ phone: '+10000000000' })).rejects.toThrow('[singIn]');
+  });
+
+  it('wraps sign-up errors', async () => {
+    mockedPost.mockRejectedValue(new Error('network'));
+
+    await expect(authServices.singUp(signUpPayload)).rejects.toThrow('[singUp]');
+  });
+
+  it('wraps verification-code errors', async () => {
+    mockedPost.mockRejectedValue(new Error('network'));
+
+    await expect(authServices.verifyCode({ phone: '+10000000000', otp: '123456' })).rejects.toThrow('[verifyCode]');
+  });
+
+  it('wraps session-verification errors', async () => {
+    mockedGet.mockRejectedValue(new Error('network'));
+
+    await expect(authServices.verifySession()).rejects.toThrow('[verifySession]');
   });
 });
