@@ -27,7 +27,7 @@ Bookmarkly is an Expo/React Native bookmark manager organized as an Nx monorepo.
 
 ## Getting started
 
-Node 20 is pinned in `.nvmrc` and `package.json#engines`.
+Node 24 is pinned in `.nvmrc` and `package.json#engines`.
 
 ```bash
 nvm use
@@ -146,7 +146,7 @@ npm test
 
 ## CI
 
-`azure-pipelines-ios.yaml` is a Linux quality gate, not an iOS build. It uses Node 20, runs `npm ci`, restores the npm and `.nx/cache` caches, checks out full history, and runs:
+`azure-pipelines-ios.yaml` is a Linux quality gate, not an iOS build. It uses Node 24, runs `npm ci`, restores the npm and `.nx/cache` caches, checks out full history, and runs:
 
 ```bash
 npx nx affected -t lint test typecheck --base=$(NX_BASE) --parallel=3

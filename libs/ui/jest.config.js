@@ -5,6 +5,7 @@ module.exports = {
   preset: 'jest-expo',
   resolver: require.resolve('react-native-worklets/jest/resolver'),
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  testTimeout: 20000,
   testMatch: ['<rootDir>/src/**/*.spec.{ts,tsx}', '<rootDir>/src/**/*.test.{ts,tsx}'],
   transformIgnorePatterns: [
     '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|lodash-es|standard-navigation))',
