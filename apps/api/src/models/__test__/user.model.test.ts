@@ -1,0 +1,126 @@
+import { Container } from '@azure/cosmos';
+import userModelDefault from '../user.model';
+
+describe('UserModel', () => {
+  let mockContainer: jest.Mocked<Container>;
+  let userModel: any;
+
+  beforeEach(() => {
+    mockContainer = {
+      items: {
+        create: jest.fn(),
+        query: jest.fn().mockReturnThis(),
+        fetchAll: jest.fn(),
+      },
+      item: jest.fn().mockReturnThis(),
+      read: jest.fn(),
+      replace: jest.fn(),
+    } as any;
+
+    // Re-instantiate the class for testing using the mock container
+    const UserModelClass = (userModelDefault as any).constructor;
+    userModel = new UserModelClass(mockContainer);
+  });
+
+  describe('create', () => {
+    it('should throw error for invalid phone format', async () => {
+      const invalidUser = { phone: '-12345', email: 'test@test.com' } as any;
+      await expect(userModel.create(invalidUser)).rejects.toThrow('Invalid phone number format');
+    });
+
+    it('should throw error for invalid email format', async () => {
+      const invalidUser = { phone: '+1234567890', email: 'wrong-email' } as any;
+      await expect(userModel.create(invalidUser)).rejects.toThrow('Invalid email format');
+    });
+
+    it('should successfully create a user with default settings', async () => {
+      const validUserData = {
+        phone: '+1234567890',
+        email: 'test@example.com',
+        name: 'John Doe',
+        settings: { appearance: 'light' },
+      } as any;
+
+      (mockContainer.items.create as jest.Mock).mockResolvedValue({
+        resource: { id: 'generated-id', ...validUserData },
+      });
+
+      const result = await userModel.create(validUserData);
+
+      expect(mockContainer.items.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tokenVersion: 0,
+          createdAt: expect.any(String),
+          updatedAt: expect.any(String),
+        })
+      );
+      expect(result?.id).toBeDefined();
+    });
+  });
+
+  describe('findByPhone', () => {
+    it('should use partitionKey for efficient lookups', async () => {
+      const phone = '+1234567890';
+      (mockContainer.items.query as jest.Mock).mockReturnValue({
+        fetchAll: jest.fn().mockResolvedValue({ resources: [{ id: '1', phone }] }),
+      });
+
+      await userModel.findByPhone(phone);
+
+      expect(mockContainer.items.query).toHaveBeenCalledWith(expect.any(Object), {
+        partitionKey: phone,
+      });
+    });
+  });
+
+  describe('update_settings', () => {
+    it('should merge settings and replace the document', async () => {
+      const id = 'user123';
+      const phone = '+1234567890';
+      const existingUser = { id, phone, settings: { appearance: 'light', language: 'en' } };
+      const newSettings = { appearance: 'dark' };
+
+      (mockContainer.item as jest.Mock).mockReturnValue({
+        read: jest.fn().mockResolvedValue({ resource: existingUser }),
+        replace: jest.fn().mockResolvedValue({
+          resource: { ...existingUser, settings: { ...existingUser.settings, ...newSettings } },
+        }),
+      });
+
+      const result = await userModel.update_settings(id, phone, newSettings);
+
+      expect(mockContainer.item).toHaveBeenCalledWith(id, phone);
+      expect(result?.settings.appearance).toBe('dark');
+      expect(result?.settings.language).toBe('en'); // Preserved
+    });
+
+    it('should throw if user to update is not found', async () => {
+      (mockContainer.item as jest.Mock).mockReturnValue({
+        read: jest.fn().mockResolvedValue({ resource: null }),
+      });
+
+      await expect(userModel.update_settings('id', 'phone', {})).rejects.toThrow('User not found');
+    });
+  });
+
+  describe('revokeTokens', () => {
+    it('should increment tokenVersion', async () => {
+      const id = 'user123';
+      const phone = 'phone';
+      const user = { id, phone, tokenVersion: 1 };
+
+      (mockContainer.item as jest.Mock).mockReturnValue({
+        read: jest.fn().mockResolvedValue({ resource: user }),
+        replace: jest.fn().mockResolvedValue({}),
+      });
+
+      await userModel.revokeTokens(id, phone);
+
+      expect(mockContainer.item(id, phone).replace).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tokenVersion: 2,
+        })
+      );
+    });
+  });
+});
