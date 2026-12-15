@@ -30,9 +30,14 @@ describe('getFontFamily', () => {
 
 describe('getFontSize', () => {
   it('scales named sizes from the base font size', () => {
+    expect(getFontSize('xs', 16)).toBeCloseTo(11.44);
+    expect(getFontSize('sm', 16)).toBe(14);
     expect(getFontSize('md', 16)).toBe(16);
     expect(getFontSize('lg', 16)).toBe(18);
+    expect(getFontSize('xl', 16)).toBe(20);
+    expect(getFontSize('2xl', 16)).toBe(24);
     expect(getFontSize('3xl', 16)).toBe(28);
+    expect(getFontSize('md')).toBe(14);
   });
 
   it('returns explicit numeric sizes unchanged', () => {

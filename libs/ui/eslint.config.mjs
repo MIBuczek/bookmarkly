@@ -13,7 +13,17 @@ export default [
         'error',
         {
           ignoredFiles: ['{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}'],
-          ignoredDependencies: ['@bookmarkly/shared/utils', '@bookmarkly/shared/types'],
+          ignoredDependencies: [
+            '@bookmarkly/shared/utils',
+            '@bookmarkly/shared/types',
+            '@reduxjs/toolkit',
+            '@testing-library/react-native',
+            'jest-expo',
+            'react-native-gesture-handler',
+            'react-native-worklets',
+            'react-redux',
+            'react-test-renderer',
+          ],
         },
       ],
     },

@@ -129,7 +129,7 @@ Allowed dependency directions:
 
 ## Testing
 
-Each project has a Jest `test` target. The app uses `jest-expo` and React Native Testing Library; libraries use `ts-jest`.
+Each project has a Jest `test` target. The app and `libs/ui` use `jest-expo` and React Native Testing Library; pure-logic library specs use `ts-jest`.
 
 ```bash
 npx nx test <project>
@@ -137,12 +137,12 @@ npm test
 ```
 
 - Put library tests next to the source as `*.spec.ts` or `*.spec.tsx`.
-- Put component and app-level flow tests under `apps/mobile/__tests__`; that project uses `jest-expo` and React Native Testing Library. Library specs stay focused on pure logic with `ts-jest`.
-- Reuse `createTestStore`, `renderWithProviders`, and `renderWithStore` from `apps/mobile/__tests__/test-utils.tsx`. Pass a `wrapper` for router, theme, toast, or i18n providers, or mock those modules at the test boundary when a component only consumes hooks.
+- Put component tests next to the component in `libs/ui`; that project uses `jest-expo` and React Native Testing Library. Put app-level flow tests under `apps/mobile/__tests__`. Pure-logic library specs stay focused on logic with `ts-jest`.
+- Reuse `createTestStore`, `renderWithProviders`, and `renderWithStore` from `apps/mobile/__tests__/test-utils.tsx` for app tests, and `createTestStore` / `renderWithProviders` from `libs/ui/test-utils.tsx` for UI tests. Pass a `wrapper` for router, theme, toast, or i18n providers, or mock those modules at the test boundary when a component only consumes hooks.
 - Use the factories in `apps/mobile/__tests__/fixtures.ts` (`makeUser`, `makeLink`, `makeSettings`) instead of duplicating fixture objects.
 - Run `npm run test:coverage` to collect coverage from every project, merge it, and enforce `coverage.config.json`. The gate is ratcheting: the current minimum starts at the measured baseline, while the program target is 95% statements/lines/functions and 90% branches.
 - Coverage excludes test files, mocks, barrels, type-only files, generated env declarations, and `.expo`. Add an exclusion only with a documented reason.
-- The suite currently has 87 tests across 7 projects.
+- The suite currently has 152 tests across 7 projects.
 
 ## CI
 

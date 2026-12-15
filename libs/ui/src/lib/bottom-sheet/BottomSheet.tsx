@@ -21,6 +21,7 @@ export const BottomSheet = ({
   <Modal transparent={true} animationType="slide" visible={visible} onRequestClose={onRequestClose}>
     <View className="flex-1 bg-[rgba(0,0,0,0.4)]">
       <TouchableOpacity
+        testID="bottom-sheet-backdrop"
         style={{ height: `${100 - height}%` }}
         className="transparent w-full"
         onPress={onRequestClose}
