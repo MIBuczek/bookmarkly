@@ -43,11 +43,11 @@ describe('authServices', () => {
     expect(mockedPost).toHaveBeenCalledWith(API_URLS.AUTH_SING_IN_URL, { phone: '+10000000000' });
   });
 
-  it('signs up with the user wrapped in a body field', async () => {
+  it('sends the sign-up payload directly', async () => {
     mockedPost.mockResolvedValue({ data: { message: 'ok' } });
 
     await expect(authServices.singUp(signUpPayload)).resolves.toEqual({ message: 'ok' });
-    expect(mockedPost).toHaveBeenCalledWith(API_URLS.AUTH_SING_UP_URL, { body: signUpPayload });
+    expect(mockedPost).toHaveBeenCalledWith(API_URLS.AUTH_SING_UP_URL, signUpPayload);
   });
 
   it('does not mutate the sign-up payload', async () => {

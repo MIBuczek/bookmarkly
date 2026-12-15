@@ -18,7 +18,7 @@ type TSingUpResponse = TSingInResponse;
 
 const singUp = async (payload: TSignUpPayload): Promise<TSingUpResponse> => {
   try {
-    const response = await axiosInstance.post(API_URLS.AUTH_SING_UP_URL, { body: payload });
+    const response = await axiosInstance.post(API_URLS.AUTH_SING_UP_URL, payload);
     return response.data;
   } catch (e) {
     throw new Error('[singUp] ' + JSON.stringify(e));
