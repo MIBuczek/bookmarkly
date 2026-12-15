@@ -9,6 +9,17 @@ module.exports = {
     '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|lodash-es|standard-navigation))',
     '/node_modules/react-native-reanimated/plugin/',
   ],
+  collectCoverageFrom: [
+    '**/*.{ts,tsx}',
+    '!**/__tests__/**',
+    '!**/*.spec.{ts,tsx}',
+    '!**/*.test.{ts,tsx}',
+    '!**/.expo/**',
+    '!**/expo-env.d.ts',
+    '!**/nativewind-env.d.ts',
+  ],
+  coverageReporters: ['text-summary', 'json', 'json-summary', 'lcov'],
+  coverageDirectory: '../../coverage/apps/mobile',
   moduleNameMapper: {
     ...expoPreset.moduleNameMapper,
     '^@reduxjs/toolkit$': '<rootDir>/../../node_modules/@reduxjs/toolkit/dist/cjs/index.js',

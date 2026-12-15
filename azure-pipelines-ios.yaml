@@ -67,3 +67,6 @@ steps:
 
   - script: npx nx affected -t lint test typecheck --base=$(NX_BASE) --parallel=3
     displayName: 'Lint, test, and typecheck affected projects'
+
+  - script: npm run test:coverage
+    displayName: 'Merged unit-test coverage gate'

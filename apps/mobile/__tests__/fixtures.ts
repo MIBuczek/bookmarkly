@@ -34,3 +34,19 @@ export const testLink: TLink = {
   comments: '',
   createdAt: '2024-01-01T00:00:00.000Z',
 };
+
+export const makeSettings = (overrides: Partial<TUserSettings> = {}): TUserSettings => ({
+  ...testSettings,
+  ...overrides,
+});
+
+export const makeUser = (overrides: Partial<TUser> = {}): TUser => ({
+  ...testUser,
+  ...overrides,
+  settings: makeSettings(overrides.settings),
+});
+
+export const makeLink = (overrides: Partial<TLink> = {}): TLink => ({
+  ...testLink,
+  ...overrides,
+});

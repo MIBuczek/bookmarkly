@@ -19,20 +19,33 @@ export const createTestStore = (preloadedState?: Partial<TestRootState>) =>
 
 export type TestStore = ReturnType<typeof createTestStore>;
 
-export const createWrapper = (store: TestStore) =>
-  function Wrapper({ children }: PropsWithChildren) {
-    return <Provider store={store}>{children}</Provider>;
+type TestWrapper = React.ComponentType<PropsWithChildren>;
+
+export const createWrapper = (store: TestStore, OuterWrapper?: TestWrapper) =>
+  function Providers({ children }: PropsWithChildren) {
+    const content = <Provider store={store}>{children}</Provider>;
+    return OuterWrapper ? <OuterWrapper>{content}</OuterWrapper> : content;
   };
 
-export async function renderWithStore(
-  ui: React.ReactElement,
-  options: Omit<RenderOptions, 'wrapper'> & { store?: TestStore } = {},
-) {
-  const { store = createTestStore(), ...renderOptions } = options;
-  const result = await render(ui, { wrapper: createWrapper(store), ...renderOptions });
+export type RenderWithProvidersOptions = Omit<RenderOptions, 'wrapper'> & {
+  store?: TestStore;
+  /**
+   * Optional provider wrapper for router, theme, toast, or i18n providers.
+   * Components that only consume hooks can mock those modules at the test boundary instead.
+   */
+  wrapper?: TestWrapper;
+};
+
+export async function renderWithProviders(ui: React.ReactElement, options: RenderWithProvidersOptions = {}) {
+  const { store = createTestStore(), wrapper, ...renderOptions } = options;
+  const result = await render(ui, { wrapper: createWrapper(store, wrapper), ...renderOptions });
 
   return {
     store,
     ...result,
   };
 }
+
+export const renderWithStore = renderWithProviders;
+
+export const flushPromises = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
