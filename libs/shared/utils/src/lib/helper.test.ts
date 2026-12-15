@@ -7,6 +7,7 @@ describe('formatDate', () => {
 
   it('returns N/A when the value is missing', () => {
     expect(formatDate(undefined)).toBe('N/A');
+    expect(formatDate('')).toBe('N/A');
   });
 });
 

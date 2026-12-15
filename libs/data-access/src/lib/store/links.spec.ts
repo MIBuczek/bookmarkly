@@ -52,4 +52,29 @@ describe('linksSlice', () => {
     expect(state.links.find((link) => link.id === linksMock[0].id)).toBeUndefined();
     expect(state.total).toBe(linksMock.length - 1);
   });
+
+  it('does not change links when updating an unknown id', () => {
+    const withLinks = linksSlice.reducer(
+      initialState,
+      linksSlice.actions.setLinks({ links: linksMock, count: linksMock.length }),
+    );
+    const state = linksSlice.reducer(
+      withLinks,
+      linksSlice.actions.updateLink({ link: { id: 'missing', title: 'Ignored' } }),
+    );
+
+    expect(state.links).toEqual(withLinks.links);
+    expect(state.total).toBe(withLinks.total);
+  });
+
+  it('does not decrement the total when deleting an unknown id', () => {
+    const withLinks = linksSlice.reducer(
+      initialState,
+      linksSlice.actions.setLinks({ links: linksMock, count: linksMock.length }),
+    );
+    const state = linksSlice.reducer(withLinks, linksSlice.actions.deleteLink({ id: 'missing' }));
+
+    expect(state.links).toEqual(withLinks.links);
+    expect(state.total).toBe(withLinks.total);
+  });
 });
