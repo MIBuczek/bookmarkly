@@ -142,7 +142,7 @@ npm test
 - Use the factories in `apps/mobile/__tests__/fixtures.ts` (`makeUser`, `makeLink`, `makeSettings`) instead of duplicating fixture objects.
 - Run `npm run test:coverage` to collect coverage from every project, merge it, and enforce `coverage.config.json`. The gate is ratcheting: the current minimum starts at the measured baseline, while the program target is 95% statements/lines/functions and 90% branches.
 - Coverage excludes test files, mocks, barrels, type-only files, generated env declarations, and `.expo`. Add an exclusion only with a documented reason.
-- The suite currently has 240 tests across 7 projects.
+- The suite currently has 275 tests across 7 projects.
 
 ## CI
 

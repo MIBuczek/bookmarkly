@@ -87,6 +87,7 @@ export default function SettingScreen() {
         <View className="relative size-28 rounded-3xl border border-primary-500">
           <AvatarSvg options={avatar || AVATARS_OPTIONS[0]} size={100} />
           <TouchableOpacity
+            testID="avatar-editor"
             className="absolute -bottom-4 right-[50%] z-10 flex size-8 translate-x-1/2 items-center justify-center rounded-full bg-primary-500"
             onPress={() => {
               setSettingOption('avatar');
@@ -144,6 +145,7 @@ export default function SettingScreen() {
         {settingsContent[settingOption]}
       </BottomSheet>
       <ModalBackDrop
+        testID="logout-modal"
         visible={logOutModalVisible}
         onRequestClose={() => {
           setLogoutModalVisible(false);
