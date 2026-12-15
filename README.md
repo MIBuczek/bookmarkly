@@ -77,6 +77,7 @@ Root scripts are thin Nx wrappers. Prefer `npx nx ...` when you need a project-s
 | `npm run test:mobile`   | Run the app test suite only.                   |
 | `npm run test:watch`    | Run app tests in watch mode.                   |
 | `npm run test:affected` | Run tests for affected projects.               |
+| `npm run test:coverage` | Merge coverage and enforce the ratchet gate.   |
 | `npm run lint`          | Lint every project.                            |
 | `npm run typecheck`     | Typecheck every project.                       |
 | `npm run verify`        | Affected lint, test, and typecheck (pre-push). |
@@ -136,9 +137,12 @@ npm test
 ```
 
 - Put library tests next to the source as `*.spec.ts` or `*.spec.tsx`.
-- Put app-level flow tests under `apps/mobile/__tests__`.
-- Reuse `createTestStore` and `renderWithStore` from `apps/mobile/__tests__/test-utils.tsx`.
-- The suite currently has 69 tests across 7 projects.
+- Put component and app-level flow tests under `apps/mobile/__tests__`; that project uses `jest-expo` and React Native Testing Library. Library specs stay focused on pure logic with `ts-jest`.
+- Reuse `createTestStore`, `renderWithProviders`, and `renderWithStore` from `apps/mobile/__tests__/test-utils.tsx`. Pass a `wrapper` for router, theme, toast, or i18n providers, or mock those modules at the test boundary when a component only consumes hooks.
+- Use the factories in `apps/mobile/__tests__/fixtures.ts` (`makeUser`, `makeLink`, `makeSettings`) instead of duplicating fixture objects.
+- Run `npm run test:coverage` to collect coverage from every project, merge it, and enforce `coverage.config.json`. The gate is ratcheting: the current minimum starts at the measured baseline, while the program target is 95% statements/lines/functions and 90% branches.
+- Coverage excludes test files, mocks, barrels, type-only files, generated env declarations, and `.expo`. Add an exclusion only with a documented reason.
+- The suite currently has 70 tests across 7 projects.
 
 ## CI
 
@@ -146,9 +150,10 @@ npm test
 
 ```bash
 npx nx affected -t lint test typecheck --base=$(NX_BASE) --parallel=3
+npm run test:coverage
 ```
 
-Pull requests compare against `origin/main`; main builds compare against `HEAD~1`. `NX_DAEMON=false` and `NX_BRANCH=main` are set in CI. Nx Cloud is optional and is not configured; the local Nx cache is used. A real iOS build needs a separate macOS pipeline with signing.
+Pull requests compare against `origin/main`; main builds compare against `HEAD~1`. `NX_DAEMON=false` and `NX_BRANCH=main` are set in CI. Nx Cloud is optional and is not configured; the local Nx cache is used. The coverage step merges every project report and fails below the ratchet minimum in `coverage.config.json`. A real iOS build needs a separate macOS pipeline with signing.
 
 See `docs/nx-migration-baseline.md` for the Phase 0 baseline and the local CI timing comparison.
 
