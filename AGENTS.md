@@ -24,6 +24,6 @@ The API coverage gate is 95% statements, 90% branches, 95% functions, and 95% li
 
 ## Deployment
 
-Production deployment is manual through `.github/workflows/api-deploy.yml`. See [docs/production-cutover.md](docs/production-cutover.md) for deployment, smoke checks, rollback, and legacy repository archival.
+Production deployment is manual through `.github/workflows/api-deploy.yml`. See [docs/production-cutover.md](docs/production-cutover.md) for deployment, smoke checks, rollback, and legacy repository archival. Azure infrastructure can be provisioned with either Bicep or Azure CLI; see [infra/azure/README.md](infra/azure/README.md).
 
 Never commit or print `.env` files, Azure credentials, Twilio credentials, JWTs, or other secrets. Use the existing GitHub secrets and `.env.example` templates.
