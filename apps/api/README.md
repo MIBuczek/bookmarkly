@@ -21,6 +21,8 @@ Request and response contracts live in `libs/shared/types` and are imported by b
 
 `TCreateLink` contains the client-supplied link fields. `userPhone`, `id`, and `createdAt` are server-owned and are not part of the create payload.
 
+`POST /api/generate-metadata` only fetches public HTTP and HTTPS URLs on default ports. It rejects credentials, localhost, private/link-local/metadata addresses, and caps redirects, fetch time, and response size to limit SSRF and resource-exhaustion risk.
+
 ## Tests
 
 ```bash

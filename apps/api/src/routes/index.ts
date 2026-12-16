@@ -198,6 +198,7 @@ router.patch('/user-settings', verify_jwt, catch_async(user_settings));
  * /api/generate-metadata:
  *   post:
  *     summary: Generate preview metadata for a URL
+ *     description: Fetches metadata only for public HTTP and HTTPS URLs. Private, loopback, link-local, metadata, credential-bearing, and non-default-port URLs are rejected.
  *     tags: [Links]
  *     security:
  *       - bearerAuth: []
@@ -209,7 +210,7 @@ router.patch('/user-settings', verify_jwt, catch_async(user_settings));
  *             type: object
  *             required: [url]
  *             properties:
- *               url: { type: string, example: "https://google.com" }
+ *               url: { type: string, format: uri, example: "https://google.com" }
  *     responses:
  *       201:
  *         description: Metadata generated
@@ -219,6 +220,14 @@ router.patch('/user-settings', verify_jwt, catch_async(user_settings));
  *               type: object
  *               properties:
  *                 data: { $ref: '#/components/schemas/LinkMetadata' }
+ *       400:
+ *         description: Missing, malformed, or blocked URL
+ *       401:
+ *         description: Missing or invalid bearer token
+ *       502:
+ *         description: Upstream metadata fetch failed or redirected too many times
+ *       504:
+ *         description: Upstream metadata fetch timed out
  */
 router.post('/generate-metadata', verify_jwt, catch_async(metadata_generator));
 
