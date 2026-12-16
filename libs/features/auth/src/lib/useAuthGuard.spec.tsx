@@ -41,7 +41,7 @@ describe('useAuthGuard', () => {
   it('stores the user and navigates to the dashboard for a valid session', async () => {
     const store = createTestStore();
     store.dispatch(storeActions.user.setToken({ token: 'token-1' }));
-    jest.spyOn(authServices, 'verifySession').mockResolvedValue({ valid: true, user });
+    jest.spyOn(authServices, 'verifySession').mockResolvedValue({ valid: true, user, token: 'token' });
     const { result } = await renderHook(() => useAuthGuard(), { wrapper: createWrapper(store) });
 
     await act(async () => {
@@ -56,7 +56,7 @@ describe('useAuthGuard', () => {
   it('logs out and redirects for an invalid session', async () => {
     const store = createTestStore();
     store.dispatch(storeActions.user.setToken({ token: 'token-1' }));
-    jest.spyOn(authServices, 'verifySession').mockResolvedValue({ valid: false, user: null });
+    jest.spyOn(authServices, 'verifySession').mockResolvedValue({ valid: false, user: null, token: null });
     const { result } = await renderHook(() => useAuthGuard(), { wrapper: createWrapper(store) });
 
     await act(async () => {

@@ -1,7 +1,14 @@
 import { Request } from 'express';
-import { JWTVerified } from './auth';
-import { ILink } from 'models/link.model';
-import { ISingUpUser, IUserSettings } from 'models/user.model';
+import type {
+  JWTVerified,
+  TAddLinkPayload,
+  TMetadata,
+  TSignInPayload,
+  TSignUpPayload,
+  TUpdateLinkPayload,
+  TUpdateUserSettingsPayload,
+  TVerifyCodePayload,
+} from '@bookmarkly/shared/types';
 
 export type ExtendAuthRequestData = {
   jwt_encoded?: JWTVerified;
@@ -15,32 +22,22 @@ type AuthHeaders = {
 export type JWTVerifyMiddleRequestPart = Request<unknown, unknown, unknown, unknown, AuthHeaders> &
   ExtendAuthRequestData;
 
-export type MetadataRequest = Request<unknown, unknown, { url: string | null }> &
-  ExtendAuthRequestData;
+export type MetadataRequest = Request<unknown, unknown, TMetadata> & ExtendAuthRequestData;
 
 export type BaseRequest = Request & ExtendAuthRequestData;
 
-export type VerifyCodeRequest = Request<unknown, unknown, { phone: string; otp: string }>;
+export type VerifyCodeRequest = Request<unknown, unknown, TVerifyCodePayload>;
 
-export type CreateLinkRequest = Request<
-  unknown,
-  unknown,
-  { link: Omit<ILink, 'id' | 'createdAt' | 'userPhone'> }
-> &
-  ExtendAuthRequestData;
+export type CreateLinkRequest = Request<unknown, unknown, TAddLinkPayload> & ExtendAuthRequestData;
 
-export type UpdateLinkRequest = Request<{ id: string }, unknown, { link: Partial<ILink> }> &
+export type UpdateLinkRequest = Request<{ id: string }, unknown, TUpdateLinkPayload> &
   ExtendAuthRequestData;
 
 export type DeleteLinkRequest = Request<{ id: string }> & ExtendAuthRequestData;
 
-export type UpdateUserSettingsRequest = Request<
-  unknown,
-  unknown,
-  { settings: Partial<IUserSettings> }
-> &
+export type UpdateUserSettingsRequest = Request<unknown, unknown, TUpdateUserSettingsPayload> &
   ExtendAuthRequestData;
 
-export type SingUpRequest = Request<unknown, unknown, { user: ISingUpUser }>;
+export type SingUpRequest = Request<unknown, unknown, TSignUpPayload>;
 
-export type SingInRequest = Request<unknown, unknown, { phone: string }>;
+export type SingInRequest = Request<unknown, unknown, TSignInPayload>;

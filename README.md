@@ -113,7 +113,7 @@ Every project declares tags in `project.json`. The ESLint rule `@nx/enforce-modu
 | `ui`          | `type:ui`, `scope:mobile`          |
 | `auth`        | `type:feature`, `scope:mobile`     |
 | `links`       | `type:feature`, `scope:mobile`     |
-| `types`       | `type:util`, `scope:mobile`        |
+| `types`       | `type:util`, `scope:shared`        |
 | `utils`       | `type:util`, `scope:mobile`        |
 
 Allowed dependency directions:

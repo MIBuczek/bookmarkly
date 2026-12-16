@@ -1,6 +1,7 @@
 import { Container, Resource } from '@azure/cosmos';
 import isURL from 'validator/lib/isURL';
 import { linksContainer } from 'config/cosmo';
+import type { TLink, TNewLink, TUpdateLink } from '@bookmarkly/shared/types';
 
 /**
  * @swagger
@@ -43,11 +44,18 @@ import { linksContainer } from 'config/cosmo';
  *           items:
  *             type: string
  *           description: Array of tags associated with the link
+ *         read:
+ *           type: boolean
+ *           description: Whether the link has been read
+ *         comments:
+ *           type: string
+ *           description: User comments for the link
  *         createdAt:
  *           type: string
  *           format: date-time
  *           description: Timestamp when the link was created
  *       required:
+ *         - id
  *         - userPhone
  *         - url
  *         - title
@@ -57,33 +65,19 @@ import { linksContainer } from 'config/cosmo';
  *         - author
  *         - source
  *         - tags
+ *         - read
+ *         - comments
+ *         - createdAt
  */
-export interface ILink {
-  id?: string;
-  userPhone: string;
-  url: string;
-  title: string;
-  description: string;
-  image: string;
-  logo: string;
-  author: string;
-  source: string;
-  tags: string[];
-  read: boolean;
-  comments: string;
-  createdAt: string;
-}
+export type ILink = TLink;
 
 /**
  * @swagger
  * components:
  *   schemas:
- *     NewLink:
+ *     LinkInput:
  *       type: object
  *       properties:
- *         userPhone:
- *           type: string
- *           description: Phone number of the user who created the link
  *         url:
  *           type: string
  *           format: uri
@@ -112,16 +106,55 @@ export interface ILink {
  *           items:
  *             type: string
  *           description: Array of tags associated with the link
+ *         read:
+ *           type: boolean
+ *           description: Whether the link has been read
+ *         comments:
+ *           type: string
+ *           description: User comments for the link
  *       required:
- *         - userPhone
  *         - url
  *         - title
  *         - description
  *         - author
- *         - source
+ *         - image
  *         - tags
  */
-type INewLink = Omit<ILink, 'id' | 'createdAt'>;
+export type INewLink = TNewLink;
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     LinkUpdate:
+ *       type: object
+ *       properties:
+ *         url:
+ *           type: string
+ *           format: uri
+ *         title:
+ *           type: string
+ *           maxLength: 200
+ *         description:
+ *           type: string
+ *         image:
+ *           type: string
+ *         logo:
+ *           type: string
+ *         author:
+ *           type: string
+ *         source:
+ *           type: string
+ *         tags:
+ *           type: array
+ *           items:
+ *             type: string
+ *         read:
+ *           type: boolean
+ *         comments:
+ *           type: string
+ */
+export type IUpdateLink = TUpdateLink;
 
 const validateLink = (data: INewLink) => {
   const errors: string[] = [];
@@ -149,12 +182,12 @@ class LinkModel {
   async create(linkData: INewLink): Promise<(ILink & Resource) | undefined> {
     validateLink(linkData);
 
-    const newLink: ILink = {
+    const newLink = {
       ...linkData,
       image: linkData.image || '[N/A]',
       logo: linkData.logo || '[N/A]',
       createdAt: new Date().toISOString(),
-    };
+    } as TLink;
 
     const { resource } = await this.container.items.create(newLink);
     return resource;
@@ -172,7 +205,7 @@ class LinkModel {
   async update(
     id: string,
     userPhone: string,
-    updateData: Partial<ILink>
+    updateData: TUpdateLink
   ): Promise<(ILink & Resource) | undefined> {
     const { resource: existingItem } = await this.container.item(id, userPhone).read<ILink>();
 

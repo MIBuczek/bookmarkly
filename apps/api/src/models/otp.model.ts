@@ -1,5 +1,6 @@
 import { Container, Resource } from '@azure/cosmos';
 import { otpContainer } from 'config/cosmo';
+import type { TOTP } from '@bookmarkly/shared/types';
 
 /**
  * @swagger
@@ -41,14 +42,7 @@ import { otpContainer } from 'config/cosmo';
  *           description: Number of verification attempts
  *           example: 0
  */
-export interface IOTP {
-  id: string;
-  phone: string; // Partition Key
-  otp: string;
-  expiresAt: string;
-  isUsed: boolean;
-  attempts: number;
-}
+export type IOTP = TOTP;
 
 class OTPModel {
   constructor(private container: Container) {}

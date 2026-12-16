@@ -5,7 +5,7 @@ import { userSlice } from './user';
 const settings: TUserSettings = {
   avatar: '',
   fontSize: 16,
-  notification: 'granted' as TUserSettings['notification'],
+  notification: 'granted',
   appearance: 'light',
   language: 'en',
 };

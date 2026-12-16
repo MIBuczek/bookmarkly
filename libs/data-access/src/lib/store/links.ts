@@ -24,8 +24,10 @@ export const linksSlice = createSlice({
       state.total++;
     },
     updateLink: (state, action: PayloadAction<{ link: TUpdateLink }>) => {
+      const { id } = action.payload.link;
+      if (!id) return;
       state.links = [...state.links].map((link) => {
-        return link.id === action.payload.link.id ? { ...link, ...action.payload.link } : link;
+        return link.id === id ? { ...link, ...action.payload.link } : link;
       });
     },
     deleteLink: (state, action: PayloadAction<{ id: string }>) => {

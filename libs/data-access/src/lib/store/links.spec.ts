@@ -67,6 +67,17 @@ describe('linksSlice', () => {
     expect(state.total).toBe(withLinks.total);
   });
 
+  it('ignores an update without an id', () => {
+    const withLinks = linksSlice.reducer(
+      initialState,
+      linksSlice.actions.setLinks({ links: linksMock, count: linksMock.length }),
+    );
+    const state = linksSlice.reducer(withLinks, linksSlice.actions.updateLink({ link: { title: 'No id' } }));
+
+    expect(state.links).toEqual(withLinks.links);
+    expect(state.total).toBe(withLinks.total);
+  });
+
   it('does not decrement the total when deleting an unknown id', () => {
     const withLinks = linksSlice.reducer(
       initialState,
