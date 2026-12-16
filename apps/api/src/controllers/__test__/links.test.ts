@@ -2,10 +2,15 @@ import { create_link, delete_link, get_links, metadata_generator, update_link } 
 import linkModel from 'models/link.model';
 import url_metadata from 'url-metadata';
 import { Response } from 'express';
+import { MetadataRequestError, resolveMetadataUrl } from 'utils/metadata-url';
 
 // Mock the link model and URL metadata fetcher
 jest.mock('models/link.model');
-jest.mock('url-metadata');
+jest.mock('url-metadata', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('utils/metadata-url', () => {
+  const actual = jest.requireActual('utils/metadata-url');
+  return { ...actual, resolveMetadataUrl: jest.fn() };
+});
 
 describe('Links Controller', () => {
   let mockRequest: any;
@@ -44,8 +49,13 @@ describe('Links Controller', () => {
   });
 
   describe('metadata_generator', () => {
-    it('returns the modeled metadata for a URL', async () => {
-      const inputUrl = 'https://example.com/article';
+    const inputUrl = 'https://example.com/article';
+
+    beforeEach(() => {
+      (resolveMetadataUrl as jest.Mock).mockResolvedValue(new URL(inputUrl));
+    });
+
+    it('returns the modeled metadata for a public URL', async () => {
       mockRequest = { body: { url: inputUrl } };
       (url_metadata as unknown as jest.Mock).mockResolvedValue({
         url: inputUrl,
@@ -58,7 +68,19 @@ describe('Links Controller', () => {
 
       await metadata_generator(mockRequest, mockResponse);
 
-      expect(url_metadata).toHaveBeenCalledWith(inputUrl);
+      expect(resolveMetadataUrl).toHaveBeenCalledWith(inputUrl);
+      expect(url_metadata).toHaveBeenCalledWith(
+        inputUrl,
+        expect.objectContaining({
+          timeout: 5000,
+          maxRedirects: 3,
+          size: 512 * 1024,
+          requestFilteringAgentOptions: {
+            allowPrivateIPAddress: false,
+            allowMetaIPAddress: false,
+          },
+        })
+      );
       expect(mockResponse.status).toHaveBeenCalledWith(201);
       expect(mockResponse.json).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -66,6 +88,70 @@ describe('Links Controller', () => {
           title: 'Example article',
           keywords: ['one', 'two'],
         }),
+      });
+    });
+
+    it('returns 400 for a blocked URL', async () => {
+      mockRequest = { body: { url: 'http://169.254.169.254/latest/meta-data' } };
+      (resolveMetadataUrl as jest.Mock).mockRejectedValue(
+        new MetadataRequestError('URL resolves to a blocked address', 400)
+      );
+
+      await expect(metadata_generator(mockRequest, mockResponse)).rejects.toMatchObject({
+        status: 400,
+        message: 'URL resolves to a blocked address',
+      });
+      expect(url_metadata).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when the fetch agent blocks a redirect target', async () => {
+      mockRequest = { body: { url: inputUrl } };
+      (url_metadata as unknown as jest.Mock).mockRejectedValue(
+        new Error(
+          'DNS lookup 127.0.0.1(family:4) is not allowed. Because, It is private IP address.'
+        )
+      );
+
+      await expect(metadata_generator(mockRequest, mockResponse)).rejects.toMatchObject({
+        status: 400,
+        message: 'URL resolves to a blocked address',
+      });
+    });
+
+    it('returns 502 when the upstream redirect limit is exceeded', async () => {
+      mockRequest = { body: { url: inputUrl } };
+      (url_metadata as unknown as jest.Mock).mockRejectedValue({
+        message: 'too many redirects',
+        unfollowedRedirect: true,
+      });
+
+      await expect(metadata_generator(mockRequest, mockResponse)).rejects.toMatchObject({
+        status: 502,
+        message: 'Too many redirects',
+      });
+    });
+
+    it('returns 504 when the upstream fetch times out', async () => {
+      mockRequest = { body: { url: inputUrl } };
+      (url_metadata as unknown as jest.Mock).mockRejectedValue(
+        Object.assign(new Error('request timeout'), { type: 'request-timeout' })
+      );
+
+      await expect(metadata_generator(mockRequest, mockResponse)).rejects.toMatchObject({
+        status: 504,
+        message: 'Metadata fetch timed out',
+      });
+    });
+
+    it('returns 502 without leaking upstream error details', async () => {
+      mockRequest = { body: { url: inputUrl } };
+      (url_metadata as unknown as jest.Mock).mockRejectedValue(
+        new Error('upstream host and secret details')
+      );
+
+      await expect(metadata_generator(mockRequest, mockResponse)).rejects.toMatchObject({
+        status: 502,
+        message: 'Unable to fetch metadata',
       });
     });
   });

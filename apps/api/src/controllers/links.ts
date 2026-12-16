@@ -18,6 +18,11 @@
 import { Response } from 'express';
 import url_metadata from 'url-metadata';
 import { model_metadata } from 'utils/metadata-helpers';
+import {
+  METADATA_FETCH_OPTIONS,
+  MetadataRequestError,
+  resolveMetadataUrl,
+} from 'utils/metadata-url';
 import createError from 'http-errors';
 import {
   BaseRequest,
@@ -34,6 +39,28 @@ import type {
   TLinksResponse,
 } from '@bookmarkly/shared/types';
 
+const isTimeoutError = (error: unknown): boolean => {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  const candidate = error as Error & { type?: string; code?: string };
+
+  return (
+    candidate.name === 'AbortError' ||
+    candidate.type === 'request-timeout' ||
+    candidate.code === 'ETIMEDOUT' ||
+    /timeout/i.test(candidate.message)
+  );
+};
+
+const isBlockedFetchError = (error: unknown): boolean =>
+  error instanceof Error &&
+  /(is not allowed|private ip|reserved ip|dns lookup)/i.test(error.message);
+
+const isTooManyRedirectsError = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && 'unfollowedRedirect' in error;
+
 /**
  * Asynchronous handler function to generate metadata for a given URL.
  *
@@ -46,14 +73,32 @@ import type {
  * @param {Response} res - The HTTP response object used to send back metadata or error.
  */
 export const metadata_generator = async (req: MetadataRequest, res: Response) => {
-  const url = req.body.url;
+  try {
+    const url = await resolveMetadataUrl(req.body?.url);
+    const data = await url_metadata(url.toString(), METADATA_FETCH_OPTIONS);
+    const final_data = model_metadata(data as Record<string, string>);
 
-  const data = await url_metadata(url);
+    const response: TGenerateMetadataResponse = { data: final_data };
+    res.status(201).json(response);
+  } catch (error) {
+    if (error instanceof MetadataRequestError) {
+      throw createError(error.status, error.message);
+    }
 
-  const final_data = model_metadata(data);
+    if (isBlockedFetchError(error)) {
+      throw createError(400, 'URL resolves to a blocked address');
+    }
 
-  const response: TGenerateMetadataResponse = { data: final_data };
-  res.status(201).json(response);
+    if (isTooManyRedirectsError(error)) {
+      throw createError(502, 'Too many redirects');
+    }
+
+    if (isTimeoutError(error)) {
+      throw createError(504, 'Metadata fetch timed out');
+    }
+
+    throw createError(502, 'Unable to fetch metadata');
+  }
 };
 
 /**

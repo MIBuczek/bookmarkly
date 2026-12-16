@@ -54,9 +54,14 @@ describe('Swagger API contracts', () => {
     );
   });
 
-  it('documents generate-metadata response data', () => {
-    const response =
-      spec.paths['/api/generate-metadata'].post.responses['201'].content['application/json'].schema;
+  it('documents generate-metadata response data and failure modes', () => {
+    const responses = spec.paths['/api/generate-metadata'].post.responses;
+    const response = responses['201'].content['application/json'].schema;
+
     expect(response.properties.data.$ref).toBe('#/components/schemas/LinkMetadata');
+    expect(responses['400']).toBeDefined();
+    expect(responses['401']).toBeDefined();
+    expect(responses['502']).toBeDefined();
+    expect(responses['504']).toBeDefined();
   });
 });
