@@ -1,0 +1,20 @@
+using './main.bicep'
+
+param environment = 'prod'
+param location = readEnvironmentVariable('AZURE_LOCATION', 'westeurope')
+param acrName = readEnvironmentVariable('ACR_NAME', 'bookmarklyregistry')
+param appName = readEnvironmentVariable('APP_SERVICE_NAME', 'bookmarkly-service')
+param appServicePlanName = readEnvironmentVariable('APP_SERVICE_PLAN_NAME', 'asp-bookmarkly-prod')
+param appServiceSkuName = readEnvironmentVariable('APP_SERVICE_SKU', 'P0v3')
+param appServiceSkuTier = readEnvironmentVariable('APP_SERVICE_SKU_TIER', 'PremiumV3')
+param appServiceCapacity = int(readEnvironmentVariable('APP_SERVICE_CAPACITY', '1'))
+param cosmosAccountName = readEnvironmentVariable('COSMOS_ACCOUNT_NAME', 'cosmos-bookmarkly-prod')
+param cosmosDatabaseName = readEnvironmentVariable('COSMOS_DATABASE_NAME', 'bookmarkly-db')
+param cosmosMaxThroughput = int(readEnvironmentVariable('COSMOS_MAX_THROUGHPUT', '4000'))
+param keyVaultName = readEnvironmentVariable('KEY_VAULT_NAME', 'kv-bookmarkly-prod')
+param logAnalyticsName = readEnvironmentVariable('LOG_ANALYTICS_NAME', 'log-bookmarkly-prod')
+param appInsightsName = readEnvironmentVariable('APP_INSIGHTS_NAME', 'appi-bookmarkly-prod')
+param jwtSecret = readEnvironmentVariable('JWT_SECRET')
+param twilioAuthToken = readEnvironmentVariable('TWILIO_AUTH_TOKEN')
+param twilioAccountSid = readEnvironmentVariable('TWILIO_ACCOUNT_SID', '')
+param twilioPhoneNumber = readEnvironmentVariable('TWILIO_PHONE_NUMBER', '')
