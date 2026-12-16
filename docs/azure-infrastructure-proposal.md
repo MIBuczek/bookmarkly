@@ -214,6 +214,15 @@ Planning estimate only; confirm with the Azure Pricing Calculator before provisi
 
 Use `P0v3` for a single-instance start and move to `P1v3` plus a staging slot when availability or zero-downtime deployment becomes a requirement.
 
+## Implementation options
+
+The repository now contains both provisioning options:
+
+- **Bicep**: `infra/bicep/main.bicep`, modules in `infra/bicep/modules/`, and `infra/bicep/prod.bicepparam`; run with `infra/azure/provision-bicep.sh`.
+- **Azure CLI**: `infra/azure/provision-cli.sh` with shared defaults in `infra/azure/common.sh`.
+
+See [infra/azure/README.md](../infra/azure/README.md) for prerequisites, environment variables, permissions, and usage. Both options create the same baseline and leave the App Service on a bootstrap image until the API Deploy workflow installs the monorepo compose stack.
+
 ## Bicep layout
 
 If the team chooses Bicep, keep the infrastructure in the monorepo:
