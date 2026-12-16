@@ -1,0 +1,15 @@
+services:
+  bookmarkly-service:
+    image: ${ACR_NAME:-bookmarklyregistry}.azurecr.io/bookmarkly-service:${IMAGE_TAG:-latest}
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+    restart: always
+
+  nginx:
+    image: ${ACR_NAME:-bookmarklyregistry}.azurecr.io/bookmarkly-nginx:${IMAGE_TAG:-latest}
+    ports:
+      - '80:80'
+    depends_on:
+      - bookmarkly-service
+    restart: always

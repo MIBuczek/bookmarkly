@@ -29,4 +29,41 @@ npm run api:test
 
 Jest injects dummy Cosmos, JWT, and Twilio values, so no local `.env` is required for tests.
 
-Use `npm run api:build`, `npm run api:lint`, and `npm run api:typecheck` for the other Nx targets. Docker/deployment integration is tracked in #44.
+Use `npm run api:build`, `npm run api:lint`, and `npm run api:typecheck` for the other Nx targets.
+
+## Docker
+
+The API image builds from the repository root so npm can resolve the workspace and the shared types project:
+
+```bash
+docker build -f apps/api/Dockerfile -t bookmarkly-service:local .
+```
+
+For a production-style tag:
+
+```bash
+docker build -f apps/api/Dockerfile -t bookmarklyregistry.azurecr.io/bookmarkly-service:$IMAGE_TAG .
+```
+
+Build the Nginx image separately:
+
+```bash
+docker build -f apps/api/nginx/Dockerfile -t bookmarkly-nginx:local apps/api/nginx
+```
+
+Copy the environment template, fill in Cosmos DB and Twilio values, then start the local API and Nginx stack:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+docker compose -f apps/api/docker-compose.yml -f apps/api/docker-compose.override.yml up --build
+```
+
+Nginx listens on port 80 and proxies `/api` and `/api-docs` to the API on port 3000. The base compose file resolves without a local `.env`:
+
+```bash
+docker compose -f apps/api/docker-compose.yml config
+```
+
+The API container runs the compiled `apps/api/dist` output. The image installs only the API workspace's production dependencies; the shared types package is compiled during the build stage.
+
+`.github/workflows/api-deploy.yml` validates API and shared-type changes on pull requests. On `main` pushes that touch the API paths, it builds and pushes both images to `bookmarklyregistry` and deploys the rendered compose file to the `bookmarkly-service` App Service. It uses the repository's `AZURE_CREDENTIALS` secret and never commits Azure credentials.
