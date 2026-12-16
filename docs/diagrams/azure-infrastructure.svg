@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="820" viewBox="0 0 1280 820" role="img" aria-labelledby="title desc">
+  <title id="title">Bookmarkly Azure production infrastructure</title>
+  <desc id="desc">The Expo mobile app calls an Azure App Service running Nginx and the Bookmarkly API. GitHub Actions deploys through Microsoft Entra ID and pushes images to Azure Container Registry. The API uses Cosmos DB, Key Vault, Twilio, and Log Analytics.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c3aed"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <style>
+      .bg { fill: #f7f9fc; }
+      .title { font: 700 28px Inter, "Segoe UI", Arial, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 14px Inter, "Segoe UI", Arial, sans-serif; fill: #475569; }
+      .badge-text { font: 700 12px Inter, "Segoe UI", Arial, sans-serif; fill: #1d4ed8; letter-spacing: 0.02em; }
+      .zone-label { font: 700 12px Inter, "Segoe UI", Arial, sans-serif; fill: #64748b; letter-spacing: 0.08em; text-transform: uppercase; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; filter: url(#shadow); }
+      .box-blue { stroke: #60a5fa; }
+      .box-purple { stroke: #a78bfa; }
+      .box-orange { stroke: #fdba74; }
+      .box-teal { stroke: #5eead4; }
+      .box-title { font: 700 16px Inter, "Segoe UI", Arial, sans-serif; fill: #0f172a; }
+      .box-sub { font: 400 12px Inter, "Segoe UI", Arial, sans-serif; fill: #475569; }
+      .box-mono { font: 500 11px "SFMono-Regular", Consolas, "Liberation Mono", monospace; fill: #334155; }
+      .small-label { font: 700 10px Inter, "Segoe UI", Arial, sans-serif; fill: #64748b; letter-spacing: 0.06em; }
+      .label { font: 600 12px Inter, "Segoe UI", Arial, sans-serif; fill: #475569; paint-order: stroke; stroke: #f7f9fc; stroke-width: 4px; stroke-linejoin: round; }
+      .flow { fill: none; stroke: #2563eb; stroke-width: 2.5; stroke-linecap: round; }
+      .flow-dashed { fill: none; stroke: #7c3aed; stroke-width: 2.2; stroke-dasharray: 6 5; stroke-linecap: round; }
+      .internal { fill: none; stroke: #0d9488; stroke-width: 2; stroke-linecap: round; }
+      .legend-text { font: 400 12px Inter, "Segoe UI", Arial, sans-serif; fill: #475569; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1280" height="820"/>
+
+  <text class="title" x="48" y="54">Bookmarkly Azure production infrastructure</text>
+  <text class="subtitle" x="48" y="82">Phase 1 target: public App Service, managed identity, existing Cosmos DB, immutable image tags</text>
+
+  <rect x="1018" y="38" width="214" height="30" rx="15" fill="#dbeafe" stroke="#93c5fd"/>
+  <text class="badge-text" x="1125" y="58" text-anchor="middle">PROPOSED BASELINE</text>
+
+  <!-- External clients and services -->
+  <rect class="box box-blue" x="40" y="300" width="210" height="140" rx="16"/>
+  <text class="small-label" x="60" y="326">CLIENT</text>
+  <text class="box-title" x="60" y="352">Expo mobile app</text>
+  <text class="box-sub" x="60" y="376">iOS and Android</text>
+  <text class="box-mono" x="60" y="400">EXPO_PUBLIC_API_URL</text>
+  <text class="box-sub" x="60" y="422">HTTPS only</text>
+
+  <rect class="box box-orange" x="40" y="620" width="210" height="110" rx="16"/>
+  <text class="small-label" x="60" y="646">EXTERNAL</text>
+  <text class="box-title" x="60" y="672">Twilio</text>
+  <text class="box-sub" x="60" y="696">SMS OTP delivery</text>
+  <text class="box-sub" x="60" y="716">sender and auth token</text>
+
+  <!-- Azure boundary -->
+  <rect x="300" y="210" width="840" height="540" rx="22" fill="#eef4ff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="zone-label" x="322" y="240">AZURE / RG-BOOKMARKLY-PROD</text>
+
+  <!-- GitHub and Entra -->
+  <rect class="box box-purple" x="380" y="105" width="340" height="100" rx="16"/>
+  <text class="small-label" x="402" y="96">DELIVERY</text>
+  <text class="box-title" x="402" y="122">GitHub Actions</text>
+  <text class="box-sub" x="402" y="146">API CI and manual API Deploy</text>
+  <text class="box-sub" x="402" y="164">validate, build, push, smoke test</text>
+
+  <rect class="box box-purple" x="800" y="105" width="250" height="100" rx="16"/>
+  <text class="small-label" x="822" y="96">IDENTITY</text>
+  <text class="box-title" x="822" y="122">Microsoft Entra ID</text>
+  <text class="box-sub" x="822" y="146">federated credential for GitHub</text>
+  <text class="box-sub" x="822" y="164">AcrPush + Website Contributor</text>
+
+  <!-- App Service -->
+  <rect class="box box-blue" x="380" y="310" width="340" height="200" rx="18"/>
+  <text class="small-label" x="402" y="338">RUNTIME</text>
+  <text class="box-title" x="402" y="364">App Service: bookmarkly-service</text>
+  <text class="box-sub" x="402" y="386">Linux multi-container, public HTTPS endpoint</text>
+
+  <rect x="402" y="404" width="132" height="64" rx="10" fill="#f0f9ff" stroke="#7dd3fc"/>
+  <text class="box-title" x="418" y="430" font-size="14">Nginx</text>
+  <text class="box-mono" x="418" y="452">port 80</text>
+
+  <rect x="566" y="404" width="132" height="64" rx="10" fill="#f0fdfa" stroke="#5eead4"/>
+  <text class="box-title" x="582" y="430" font-size="14">API</text>
+  <text class="box-mono" x="582" y="452">port 3000</text>
+
+  <rect x="402" y="482" width="296" height="20" rx="10" fill="#ede9fe" stroke="#c4b5fd"/>
+  <text class="small-label" x="550" y="496" text-anchor="middle" fill="#6d28d9">SYSTEM-ASSIGNED MANAGED IDENTITY</text>
+
+  <!-- ACR -->
+  <rect class="box box-purple" x="800" y="250" width="250" height="100" rx="16"/>
+  <text class="small-label" x="822" y="276">IMAGES</text>
+  <text class="box-title" x="822" y="302">Azure Container Registry</text>
+  <text class="box-mono" x="822" y="324">bookmarkly-service:&lt;sha&gt;</text>
+  <text class="box-mono" x="822" y="342">bookmarkly-nginx:&lt;sha&gt;</text>
+
+  <!-- Key Vault -->
+  <rect class="box box-purple" x="800" y="390" width="250" height="100" rx="16"/>
+  <text class="small-label" x="822" y="416">SECRETS</text>
+  <text class="box-title" x="822" y="442">Azure Key Vault</text>
+  <text class="box-mono" x="822" y="464">COSMOS-KEY</text>
+  <text class="box-mono" x="822" y="482">JWT-SECRET / TWILIO-AUTH-TOKEN</text>
+
+  <!-- Cosmos -->
+  <rect class="box box-teal" x="800" y="530" width="250" height="120" rx="16"/>
+  <text class="small-label" x="822" y="556">DATA</text>
+  <text class="box-title" x="822" y="582">Cosmos DB</text>
+  <text class="box-mono" x="822" y="604">bookmarkly-db</text>
+  <text class="box-mono" x="822" y="622">users /phone · otps /phone</text>
+  <text class="box-mono" x="822" y="640">links /userPhone</text>
+
+  <!-- Monitoring -->
+  <rect class="box box-blue" x="380" y="570" width="340" height="100" rx="16"/>
+  <text class="small-label" x="402" y="596">OBSERVABILITY</text>
+  <text class="box-title" x="402" y="622">Log Analytics + App Insights</text>
+  <text class="box-sub" x="402" y="646">container logs, requests, dependencies</text>
+  <text class="box-sub" x="402" y="664">health, 5xx, RU throttling alerts</text>
+
+  <!-- Runtime arrows -->
+  <path class="flow" d="M 250 370 H 380" marker-end="url(#arrow)"/>
+  <text class="label" x="315" y="360" text-anchor="middle">HTTPS /api</text>
+
+  <path class="flow" d="M 420 510 C 360 545, 300 600, 250 650" marker-end="url(#arrow)"/>
+  <text class="label" x="300" y="588" text-anchor="middle">SMS OTP</text>
+
+  <path class="flow" d="M 720 480 C 760 505, 780 555, 800 585" marker-end="url(#arrow)"/>
+  <text class="label" x="748" y="520" text-anchor="middle">Cosmos SQL API</text>
+
+  <path class="flow" d="M 550 510 V 570" marker-end="url(#arrow)"/>
+  <text class="label" x="562" y="546">logs / metrics</text>
+
+  <path class="internal" d="M 534 436 H 566" marker-end="url(#arrow)"/>
+  <text class="label" x="550" y="426" text-anchor="middle" fill="#0f766e">proxy</text>
+
+  <!-- Deployment and identity arrows -->
+  <path class="flow-dashed" d="M 720 155 H 800" marker-end="url(#arrow-purple)"/>
+  <text class="label" x="760" y="145" text-anchor="middle">OIDC</text>
+
+  <path class="flow-dashed" d="M 925 205 V 250" marker-end="url(#arrow-purple)"/>
+  <text class="label" x="938" y="232">AcrPush</text>
+
+  <path class="flow-dashed" d="M 550 205 V 310" marker-end="url(#arrow-purple)"/>
+  <text class="label" x="562" y="270">deploy compose</text>
+
+  <path class="flow-dashed" d="M 720 330 C 750 310, 770 300, 800 300" marker-end="url(#arrow-purple)"/>
+  <text class="label" x="742" y="292" text-anchor="middle">pull via MI</text>
+
+  <path class="flow-dashed" d="M 720 420 C 750 428, 770 438, 800 444" marker-end="url(#arrow-purple)"/>
+  <text class="label" x="748" y="412" text-anchor="middle">secrets</text>
+
+  <!-- Legend -->
+  <path class="flow" d="M 48 778 H 108" marker-end="url(#arrow)"/>
+  <text class="legend-text" x="118" y="782">runtime traffic</text>
+  <path class="flow-dashed" d="M 260 778 H 320" marker-end="url(#arrow-purple)"/>
+  <text class="legend-text" x="330" y="782">deploy / identity</text>
+  <text class="legend-text" x="470" y="782">MI = managed identity · immutable tags = git SHA</text>
+
+</svg>

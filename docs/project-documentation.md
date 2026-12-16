@@ -1,0 +1,286 @@
+# Bookmarkly project documentation
+
+Bookmarkly is a bookmark manager with an Expo/React Native mobile app and an Express/TypeScript API in one Nx monorepo. The API and mobile app share contracts from `libs/shared/types`; the API runs as a multi-container App Service deployment with Nginx in front.
+
+This document is the entry point for understanding the project. For the Azure design rationale, see [azure-infrastructure-proposal.md](azure-infrastructure-proposal.md). For the production cutover procedure, see [production-cutover.md](production-cutover.md). The standalone infrastructure graphic is [diagrams/azure-infrastructure.svg](diagrams/azure-infrastructure.svg).
+
+## System context
+
+![Bookmarkly Azure production infrastructure](diagrams/azure-infrastructure.svg)
+
+```mermaid
+flowchart LR
+  Mobile[Expo mobile app] -->|HTTPS /api| App[App Service: Nginx + API]
+  App -->|Cosmos DB SQL API| Cosmos[(Cosmos DB)]
+  App -->|SMS OTP| Twilio[Twilio]
+  App -->|logs and metrics| Monitor[Log Analytics and Application Insights]
+  GH[GitHub Actions] -->|OIDC| Entra[Microsoft Entra ID]
+  Entra -->|AcrPush| ACR[Azure Container Registry]
+  Entra -->|Website Contributor| App
+  GH -->|deploy compose| App
+  App -->|AcrPull via managed identity| ACR
+  App -->|secrets via managed identity| KV[Key Vault]
+```
+
+## Repository map
+
+| Path                  | Responsibility                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| `apps/mobile`         | Expo app, Expo Router routes, app-local screens, assets, locales, and Expo configuration.    |
+| `apps/api`            | Express/TypeScript API, Cosmos DB models, Twilio OTP, Swagger, Dockerfile, and Nginx config. |
+| `libs/shared/types`   | Runtime-agnostic domain and API contracts used by both apps.                                 |
+| `libs/shared/utils`   | Pure helpers, constants, and theme tokens.                                                   |
+| `libs/data-access`    | API clients, Redux slices/store, and persistence.                                            |
+| `libs/ui`             | Presentational components and primitives.                                                    |
+| `libs/features/auth`  | Sign-in, sign-up, verification, auth providers, and auth guard.                              |
+| `libs/features/links` | Dashboard/details screens, link forms, and link hooks.                                       |
+| `infra/bicep`         | Bicep templates and modules for the Azure baseline.                                          |
+| `infra/azure`         | Bash provisioning options, shared defaults, and usage notes.                                 |
+| `docs`                | Project, migration, cutover, and infrastructure documentation.                               |
+| `.github/workflows`   | API CI and manual production deployment workflows.                                           |
+
+## Applications
+
+### Mobile app
+
+- Expo SDK 57, React Native 0.86, React 19.2, Expo Router.
+- Redux Toolkit with redux-persist for auth, links, and user settings.
+- NativeWind/Tailwind CSS for styling.
+- iOS and Android only; web support is not part of the SDK 57 target.
+- API URL comes from `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.development` and `apps/mobile/.env.production`.
+
+```bash
+npx nx run mobile:start
+npx nx run mobile:ios
+npx nx run mobile:android
+```
+
+### API
+
+- Express 5, TypeScript, Node 24.
+- Cosmos DB SQL API for users, OTPs, and links.
+- Twilio for SMS OTP delivery.
+- JWT bearer authentication with a server-side token version for revocation.
+- Swagger UI at `/api-docs/`; the generated spec is `apps/api/dist/swagger.json`.
+- Health checks at `/api` and `/api/health`.
+
+```bash
+npm run api:dev
+npm run api:build
+npm run api:test
+npm run api:test:coverage
+```
+
+The API exits at startup if `JWT_SECRET` is missing. Cosmos DB startup creates the database and containers when they do not exist.
+
+## API routes
+
+All routes are mounted under `/api`.
+
+| Method   | Route                    | Auth   | Purpose                                                  |
+| -------- | ------------------------ | ------ | -------------------------------------------------------- |
+| `GET`    | `/api`                   | No     | Health check.                                            |
+| `GET`    | `/api/health`            | No     | Health check for App Service and deployment smoke tests. |
+| `POST`   | `/api/sign-up`           | No     | Create a user and send an OTP.                           |
+| `POST`   | `/api/sign-in`           | No     | Request an OTP for an existing user.                     |
+| `POST`   | `/api/verify-code`       | No     | Verify the OTP and return a JWT and user.                |
+| `GET`    | `/api/verify-session`    | Bearer | Validate the current JWT and return the user.            |
+| `PATCH`  | `/api/user-settings`     | Bearer | Merge user settings.                                     |
+| `POST`   | `/api/generate-metadata` | Bearer | Fetch preview metadata for a URL.                        |
+| `GET`    | `/api/links`             | Bearer | List the current user's links.                           |
+| `POST`   | `/api/links`             | Bearer | Create a link for the current user.                      |
+| `PATCH`  | `/api/links/:id`         | Bearer | Update one of the current user's links.                  |
+| `DELETE` | `/api/links/:id`         | Bearer | Delete one of the current user's links.                  |
+
+The authenticated routes derive the user's phone from the JWT; clients do not send `userPhone` for create or update operations.
+
+## Data model
+
+Cosmos DB database: `bookmarkly-db`.
+
+| Container | Partition key | Contents                                                                                            |
+| --------- | ------------- | --------------------------------------------------------------------------------------------------- |
+| `users`   | `/phone`      | User profile, settings, token version, timestamps.                                                  |
+| `otps`    | `/phone`      | OTP code, expiry, used flag, attempt count. TTL is set to one hour in the infrastructure templates. |
+| `links`   | `/userPhone`  | URL, title, description, image, logo, author, source, tags, read state, comments, timestamps.       |
+
+The API creates the database and containers on startup. The Bicep and CLI provisioning options also declare them so a new environment is deterministic.
+
+## Shared contracts and boundaries
+
+- `@bookmarkly/shared/types` is the only shared package consumed by both apps.
+- `@bookmarkly/data-access` owns API calls and Redux state for the mobile app.
+- `@bookmarkly/ui` is presentational; it must not own feature screens or API calls.
+- Feature code lives in `@bookmarkly/features/auth` and `@bookmarkly/features/links`.
+- Nx tags enforce dependency direction through `@nx/enforce-module-boundaries`. Do not deep-import another project's `src`.
+
+## Local development
+
+Requirements:
+
+- Node 24 (`nvm use`).
+- npm.
+- Docker for the container workflow.
+- Cosmos DB and Twilio credentials for live API calls.
+
+```bash
+nvm use
+npm ci
+npm start
+```
+
+For the API:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+# Fill COSMOS_ENDPOINT, COSMOS_KEY, JWT_SECRET, and Twilio values.
+npm run api:dev
+```
+
+The API listens on `http://localhost:3000` by default. Nginx proxies `/api` and `/api-docs` to the API in the container stack.
+
+Local container stack:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+# Fill the values in apps/api/.env.
+docker compose -f apps/api/docker-compose.yml -f apps/api/docker-compose.override.yml up --build
+```
+
+The base compose file resolves without a local `.env`:
+
+```bash
+docker compose -f apps/api/docker-compose.yml config
+```
+
+## Testing and quality gates
+
+| Scope                 | Command                                                | Gate                                                                                                               |
+| --------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Mobile and libraries  | `npm run test:coverage`                                | Merged coverage ratchet in `coverage.config.json`; program target 95% statements/lines/functions and 90% branches. |
+| API                   | `npm run api:test:coverage`                            | Separate 95/90/95/95 gate in `apps/api/jest.config.js`.                                                            |
+| All affected projects | `npm run verify`                                       | `nx affected -t lint test typecheck`; also the pre-push hook.                                                      |
+| Build                 | `npm run api:build`                                    | TypeScript build plus Swagger generation.                                                                          |
+| Docker                | `docker compose -f apps/api/docker-compose.yml config` | Compose validation.                                                                                                |
+
+Current baseline: the mobile/library suite has 283 tests across 7 projects; the API has 106 tests across 14 suites with 100% coverage. The pre-push hook runs the affected gate.
+
+## CI/CD
+
+### API CI
+
+`.github/workflows/api-ci.yml` runs on pull requests and `main` pushes that touch the API, shared types, or workspace manifests. It:
+
+1. installs with `npm ci` on Node 24;
+2. runs API and shared-type lint and typecheck;
+3. builds the API and Swagger spec;
+4. runs the API coverage gate;
+5. runs shared-type tests;
+6. uploads `api-coverage` and `api-swagger` artifacts;
+7. validates the compose file and builds both Docker images.
+
+### API Deploy
+
+`.github/workflows/api-deploy.yml` is manual (`workflow_dispatch`) and requires `confirmation=deploy`. It validates the API, logs in to Azure, builds and pushes immutable `bookmarkly-service:<tag>` and `bookmarkly-nginx:<tag>` images, renders the production compose file, deploys to the App Service, and smoke-tests:
+
+- `/api/health` returns `{"status":"ok"}`;
+- `/api` returns 200;
+- `/api-docs/` returns 200;
+- `/api/links` returns 401 without a token.
+
+The `rollback_tag` input deploys an existing tag without rebuilding. Keep the previous tag in the deployment summary before promoting a new release.
+
+## Azure production infrastructure
+
+The target baseline is a Linux App Service running two containers:
+
+- `bookmarkly-nginx` exposes port 80 and proxies to the API;
+- `bookmarkly-service` runs the Express API on port 3000.
+
+| Resource             | Default name             | Notes                                                                           |
+| -------------------- | ------------------------ | ------------------------------------------------------------------------------- |
+| Resource group       | `rg-bookmarkly-prod`     | Production scope.                                                               |
+| ACR                  | `bookmarklyregistry`     | Admin disabled; images tagged with the commit SHA.                              |
+| App Service plan     | `asp-bookmarkly-prod`    | Linux `P0v3` for a single instance; `P1v3` plus a slot for higher availability. |
+| App Service          | `bookmarkly-service`     | Keeps the existing mobile API hostname.                                         |
+| Cosmos DB            | `cosmos-bookmarkly-prod` | Database `bookmarkly-db`; autoscale 400–4000 RU/s by default.                   |
+| Key Vault            | `kv-bookmarkly-prod`     | `COSMOS-KEY`, `JWT-SECRET`, `TWILIO-AUTH-TOKEN`.                                |
+| Log Analytics        | `log-bookmarkly-prod`    | 30-day retention.                                                               |
+| Application Insights | `appi-bookmarkly-prod`   | Workspace-based telemetry.                                                      |
+
+The App Service uses a system-assigned managed identity:
+
+- `AcrPull` on the ACR;
+- `Key Vault Secrets User` on the Key Vault.
+
+GitHub Actions should use OIDC with an Entra federated credential. The legacy `AZURE_CREDENTIALS` service-principal JSON is supported by the current workflow but must include `clientId`, `clientSecret`, `subscriptionId`, and `tenantId`.
+
+## Provisioning options
+
+Both options create the same baseline. See [infra/azure/README.md](../infra/azure/README.md) for prerequisites, permissions, and environment variables.
+
+### Bicep
+
+```bash
+export JWT_SECRET='...'
+export TWILIO_AUTH_TOKEN='...'
+export TWILIO_ACCOUNT_SID='...'
+export TWILIO_PHONE_NUMBER='+...'
+./infra/azure/provision-bicep.sh
+```
+
+Files: `infra/bicep/main.bicep`, `infra/bicep/prod.bicepparam`, and `infra/bicep/modules/`.
+
+### Azure CLI
+
+```bash
+export JWT_SECRET='...'
+export TWILIO_AUTH_TOKEN='...'
+export TWILIO_ACCOUNT_SID='...'
+export TWILIO_PHONE_NUMBER='+...'
+./infra/azure/provision-cli.sh
+```
+
+The CLI script reuses existing resources where possible and creates missing ones. Do not run it blindly against an existing production resource group; review the target names first.
+
+## Operations
+
+- Health: `GET https://<app-hostname>/api/health`.
+- Swagger: `GET https://<app-hostname>/api-docs/`.
+- Logs: App Service container logs and Log Analytics.
+- Metrics: App Insights requests, dependencies, failures, and response times.
+- Recommended alerts: health-check failure, 5xx rate above 5%, CPU above 80%, Cosmos DB 429 responses, and deployment failures.
+- Rollback: deploy the previous immutable image tag through the API Deploy workflow, or swap the previous App Service slot once slots are introduced.
+
+## Security
+
+- Never commit `.env` files or Azure/Twilio secrets. Use `.env.example` for templates.
+- Keep ACR admin disabled and pull through managed identity.
+- Store runtime secrets in Key Vault and reference them from App Service settings.
+- Use HTTPS only, minimum TLS 1.2, disabled FTP, and `alwaysOn`.
+- Use OIDC or a least-privilege service principal for GitHub Actions.
+- Do not archive `MIBuczek/bookmarly-service` until production mobile flows pass.
+
+## Current production status
+
+The repository-side cutover is merged:
+
+- PR #57: deploy workflow, health checks, production compose template, and runbook;
+- PR #58: infrastructure proposal, Bicep, and Azure CLI provisioning options.
+
+The actual production deployment is still blocked:
+
+- Azure credentials or OIDC are not configured;
+- `bookmarklyregistry.azurecr.io` is not confirmed from the workspace;
+- the existing production API returns 503;
+- mobile smoke tests and legacy-repository archival are pending.
+
+Issue #47 remains open until the deployment, smoke tests, and archival are complete. Umbrella issue #40 stays `in_progress` until then.
+
+## Documentation index
+
+- [Azure infrastructure proposal](azure-infrastructure-proposal.md) — target design, identity, networking, cost, and decisions.
+- [Production cutover](production-cutover.md) — deploy, smoke, rollback, and archive procedure.
+- [Nx migration baseline](nx-migration-baseline.md) — Phase 0 baseline and CI timing.
+- [Infrastructure provisioning](../infra/azure/README.md) — Bicep and CLI usage.
+- [Infrastructure graphic](diagrams/azure-infrastructure.svg) — standalone SVG.
