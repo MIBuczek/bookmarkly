@@ -2,6 +2,7 @@ import { sign_up, sing_in, verify_code, verify_session } from '../auth';
 import userModel from 'models/user.model';
 import otpModel from 'models/otp.model';
 import { sendSMS } from 'config/twilio';
+import { hashOTP } from 'utils/otp';
 import { Response } from 'express';
 
 // Mock dependencies
@@ -158,7 +159,7 @@ describe('Auth Controller', () => {
     it('should delete the OTP and reject after too many attempts', async () => {
       const phone = '+1234567890';
       mockRequest = { body: { phone, otp: '123456' } };
-      const otpRecord = { id: 'otp1', phone, otp: '123456', attempts: 3 };
+      const otpRecord = { id: 'otp1', phone, otpHash: hashOTP('123456'), attempts: 3 };
 
       (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue(otpRecord);
 
@@ -175,7 +176,7 @@ describe('Auth Controller', () => {
       (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue({
         id: 'otp1',
         phone,
-        otp: '123456',
+        otpHash: hashOTP('123456'),
         attempts: 0,
       });
       (userModel.findByPhone as jest.Mock).mockResolvedValue(null);
@@ -191,10 +192,52 @@ describe('Auth Controller', () => {
       await expect(verify_code(mockRequest, mockResponse)).rejects.toThrow('No active OTP found');
     });
 
+    it('should reject an old code after a new OTP is requested', async () => {
+      const phone = '+1234567890';
+      mockRequest = { body: { phone, otp: '111111' } };
+      (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue({
+        id: 'otp2',
+        phone,
+        otpHash: hashOTP('222222'),
+        attempts: 0,
+      });
+
+      await expect(verify_code(mockRequest, mockResponse)).rejects.toThrow(/Invalid OTP/);
+      expect(otpModel.update).toHaveBeenCalledWith(
+        'otp2',
+        phone,
+        expect.objectContaining({ attempts: 1 })
+      );
+    });
+
+    it('should reject an expired OTP', async () => {
+      mockRequest = { body: { phone: '+1234567890', otp: '123456' } };
+      (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue(undefined);
+
+      await expect(verify_code(mockRequest, mockResponse)).rejects.toThrow('No active OTP found');
+    });
+
+    it('should not allow a consumed OTP to be reused', async () => {
+      const phone = '+1234567890';
+      mockRequest = { body: { phone, otp: '123456' } };
+      (otpModel.findActiveByPhone as jest.Mock)
+        .mockResolvedValueOnce({
+          id: 'otp1',
+          phone,
+          otpHash: hashOTP('123456'),
+          attempts: 0,
+        })
+        .mockResolvedValueOnce(undefined);
+      (userModel.findByPhone as jest.Mock).mockResolvedValue({ id: 'user123', phone });
+
+      await verify_code(mockRequest, mockResponse);
+      await expect(verify_code(mockRequest, mockResponse)).rejects.toThrow('No active OTP found');
+    });
+
     it('should increment attempts and throw 401 if OTP is incorrect', async () => {
       const phone = '+1234567890';
       mockRequest = { body: { phone, otp: 'wrong' } };
-      const mockOtpRecord = { id: 'otp1', phone, otp: 'correct', attempts: 0 };
+      const mockOtpRecord = { id: 'otp1', phone, otpHash: hashOTP('correct'), attempts: 0 };
 
       (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue(mockOtpRecord);
 
@@ -212,7 +255,7 @@ describe('Auth Controller', () => {
       (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue({
         id: 'otp1',
         phone,
-        otp: '123456',
+        otpHash: hashOTP('123456'),
         attempts: 0,
       });
       (userModel.findByPhone as jest.Mock).mockResolvedValue({ id: 'user123', phone });

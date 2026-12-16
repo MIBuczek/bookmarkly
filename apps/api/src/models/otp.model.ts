@@ -1,6 +1,7 @@
 import { Container, Resource } from '@azure/cosmos';
 import { otpContainer } from 'config/cosmo';
 import type { TOTP } from '@bookmarkly/shared/types';
+import { generateOTPCode, hashOTP, otpDocumentId, OTP_EXPIRY_MINUTES } from 'utils/otp';
 
 /**
  * @swagger
@@ -11,7 +12,7 @@ import type { TOTP } from '@bookmarkly/shared/types';
  *       required:
  *         - id
  *         - phone
- *         - otp
+ *         - otpHash
  *         - expiresAt
  *         - isUsed
  *         - attempts
@@ -24,10 +25,10 @@ import type { TOTP } from '@bookmarkly/shared/types';
  *           type: string
  *           description: Phone number (partition key)
  *           example: "+1234567890"
- *         otp:
+ *         otpHash:
  *           type: string
- *           description: 6-digit OTP code
- *           example: "123456"
+ *           description: HMAC-SHA256 hash of the 6-digit OTP code
+ *           example: "a1b2c3d4e5f6"
  *         expiresAt:
  *           type: string
  *           format: date-time
@@ -48,15 +49,36 @@ class OTPModel {
   constructor(private container: Container) {}
 
   /**
-   * Upserts an OTP document.
+   * Creates a new OTP for the phone, invalidating every previous OTP document.
+   *
+   * The document ID is deterministic per phone, so concurrent requests cannot leave
+   * multiple active codes. The plaintext code is returned only to the caller for SMS
+   * delivery; only its HMAC is persisted.
    *
    * @param {string} phone - The phone number to generate OTP for
-   * @returns {Promise<IOTP & Resource | undefined>} The created OTP document
+   * @returns {Promise<(IOTP & Resource & { otp: string }) | undefined>} The created OTP document with the plaintext code
    */
-  async upsert(phone: string): Promise<(IOTP & Resource) | undefined> {
-    const otp = this.generateOTPDocument(phone);
-    const { resource } = await this.container.items.upsert<IOTP>(otp);
-    return resource;
+  async upsert(phone: string): Promise<(IOTP & Resource & { otp: string }) | undefined> {
+    const otp = generateOTPCode();
+    const otpDocument = this.generateOTPDocument(phone, otp);
+
+    await this.deleteAllByPhone(phone);
+
+    const { resource } = await this.container.items.upsert<IOTP>(otpDocument);
+    return resource ? { ...resource, otp } : undefined;
+  }
+
+  private async deleteAllByPhone(phone: string): Promise<void> {
+    const querySpec = {
+      query: 'SELECT c.id FROM c WHERE c.phone = @phone',
+      parameters: [{ name: '@phone', value: phone }],
+    };
+
+    const { resources } = await this.container.items
+      .query<{ id: string }>(querySpec, { partitionKey: phone })
+      .fetchAll();
+
+    await Promise.all(resources.map(({ id }) => this.delete(id, phone)));
   }
 
   /**
@@ -107,30 +129,20 @@ class OTPModel {
   }
 
   /**
-   * Generates a random 6-digit OTP (One-Time Password) code as a string.
-   * The generated code consists of numbers between 100000 and 999999.
-   *
-   * @return {string} A 6-digit OTP code as a string.
-   */
-  private generateOTPCode() {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-  }
-
-  /**
    * Generates a one-time password (OTP) document for a given phone number.
    *
    * @param {string} phone - The phone number for which the OTP document is generated.
-   * @return {Object} An object containing the OTP, expiration time, usage status, and metadata.
+   * @param {string} otp - The plaintext OTP code; only its HMAC is stored.
+   * @return {IOTP} An object containing the OTP hash, expiration time, usage status, and metadata.
    */
-  private generateOTPDocument(phone: string) {
-    const otp = this.generateOTPCode();
+  private generateOTPDocument(phone: string, otp: string): IOTP {
     const expirationTime = new Date();
-    expirationTime.setMinutes(expirationTime.getMinutes() + 5);
+    expirationTime.setMinutes(expirationTime.getMinutes() + OTP_EXPIRY_MINUTES);
 
     return {
-      id: Math.random().toString(36).substring(2),
+      id: otpDocumentId(phone),
       phone,
-      otp,
+      otpHash: hashOTP(otp),
       expiresAt: expirationTime.toISOString(),
       isUsed: false,
       attempts: 0,

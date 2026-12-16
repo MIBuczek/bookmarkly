@@ -1,7 +1,7 @@
 export type TOTP = {
   id: string;
   phone: string;
-  otp: string;
+  otpHash: string;
   expiresAt: string;
   isUsed: boolean;
   attempts: number;

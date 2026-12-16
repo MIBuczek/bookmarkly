@@ -49,6 +49,9 @@ describe('UserModel', () => {
 
       expect(mockContainer.items.create).toHaveBeenCalledWith(
         expect.objectContaining({
+          id: expect.stringMatching(
+            /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+          ),
           tokenVersion: 0,
           createdAt: expect.any(String),
           updatedAt: expect.any(String),

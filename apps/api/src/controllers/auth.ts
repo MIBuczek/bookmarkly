@@ -5,6 +5,7 @@ import { SingInRequest, SingUpRequest, VerifyCodeRequest } from 'types/requests'
 import createError from 'http-errors';
 import userModel from 'models/user.model';
 import otpModel from 'models/otp.model';
+import { otpMatches } from 'utils/otp';
 import { JWTVerified } from 'types/auth';
 import type {
   TSignInResponse,
@@ -157,7 +158,7 @@ export const verify_code = async function (req: VerifyCodeRequest, res: Response
     throw createError(401, 'Maximum verification attempts exceeded. Please request a new OTP.');
   }
 
-  if (otpRecord.otp !== otp) {
+  if (!otpMatches(otp, otpRecord.otpHash)) {
     otpRecord.attempts += 1;
     await otpModel.update(otpRecord.id, phone, otpRecord);
     throw createError(

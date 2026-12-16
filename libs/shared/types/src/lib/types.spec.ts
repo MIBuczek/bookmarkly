@@ -91,7 +91,7 @@ const draft: TLinkDraft = { ...metadata, tags: metadata.keywords };
 const otp: TOTP = {
   id: 'otp-1',
   phone: user.phone,
-  otp: '123456',
+  otpHash: 'a'.repeat(64),
   expiresAt: '2024-01-01T00:05:00.000Z',
   isUsed: false,
   attempts: 0,
@@ -99,7 +99,7 @@ const otp: TOTP = {
 
 const signInPayload: TSignInPayload = { phone: user.phone };
 const signUpPayload: TSignUpPayload = { user: addUser };
-const verifyCodePayload: TVerifyCodePayload = { phone: user.phone, otp: otp.otp };
+const verifyCodePayload: TVerifyCodePayload = { phone: user.phone, otp: '123456' };
 const addLinkPayload: TAddLinkPayload = { link: createLink };
 const updateSettingsPayload: TUpdateUserSettingsPayload = { settings: { appearance: 'dark' } };
 
