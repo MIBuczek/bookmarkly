@@ -144,9 +144,9 @@ npm test
 - Reuse `createTestStore`, `renderWithProviders`, and `renderWithStore` from `apps/mobile/__tests__/test-utils.tsx` for app tests, `createTestStore` / `renderWithProviders` from `libs/ui/test-utils.tsx` for UI tests, and the matching helpers in `libs/features/auth/test-utils.tsx` and `libs/features/links/test-utils.tsx` for auth and links tests. Pass a `wrapper` for router, theme, toast, or i18n providers, or mock those modules at the test boundary when a component only consumes hooks.
 - Use the factories in `apps/mobile/__tests__/fixtures.ts` (`makeUser`, `makeLink`, `makeSettings`) instead of duplicating fixture objects.
 - Run `npm run test:coverage` to collect mobile/library coverage, merge it, and enforce `coverage.config.json`. The gate is ratcheting: the current minimum starts at the measured baseline, while the program target is 95% statements/lines/functions and 90% branches.
-- API coverage is separate: `npm run api:test:coverage` writes `apps/api/coverage` and enforces the API floor in `apps/api/jest.config.js`. The current API baseline is 86.37% statements / 73.46% branches / 86.04% functions / 86.11% lines; the gate floors are 86.1 / 73.4 / 86.0 / 85.8. API coverage is intentionally not merged into `coverage.config.json` until #46 raises it to the program target.
+- API coverage is separate: `npm run api:test:coverage` writes `apps/api/coverage` and enforces the API floor in `apps/api/jest.config.js`. The API gate is equivalent to the program target: 95% statements, 90% branches, 95% functions, and 95% lines. API coverage is not merged into `coverage.config.json`; the separate gate keeps the mobile/library report stable.
 - Coverage excludes test files, mocks, barrels, type-only files, generated env declarations, and `.expo`. Add an exclusion only with a documented reason.
-- The mobile/lib suite has 283 tests across 7 projects; `apps/api` adds 72 backend tests.
+- The mobile/lib suite has 283 tests across 7 projects; `apps/api` adds 102 backend tests.
 
 ## CI
 
@@ -159,7 +159,7 @@ npm run api:test:coverage
 npm run test:coverage
 ```
 
-Pull requests compare against `origin/main`; main builds compare against `HEAD~1`. `NX_DAEMON=false` and `NX_BRANCH=main` are set in CI. Nx Cloud is optional and is not configured; the local Nx cache is used. The API build preserves `apps/api/dist/swagger.json`. The API coverage step publishes `apps/api/coverage`; the final mobile/library coverage step merges those reports and fails below the ratchet minimum in `coverage.config.json`. A real iOS build needs a separate macOS pipeline with signing.
+Pull requests compare against `origin/main`; main builds compare against `HEAD~1`. `NX_DAEMON=false` and `NX_BRANCH=main` are set in CI. Nx Cloud is optional and is not configured; the local Nx cache is used. The API build preserves `apps/api/dist/swagger.json`. The API coverage step publishes `apps/api/coverage` and enforces the equivalent 95/90/95/95 API gate; the final mobile/library coverage step merges those reports and fails below the ratchet minimum in `coverage.config.json`. A real iOS build needs a separate macOS pipeline with signing.
 
 See `docs/nx-migration-baseline.md` for the Phase 0 baseline and the local CI timing comparison.
 

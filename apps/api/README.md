@@ -30,7 +30,7 @@ npm run api:test:coverage
 
 Jest injects dummy Cosmos, JWT, and Twilio values, so no local `.env` is required for tests.
 
-`npm run api:test:coverage` writes `apps/api/coverage` and enforces the API coverage floor in `apps/api/jest.config.js`. API coverage is kept separate from the mobile/library merged gate. CI publishes it as the `api-coverage` artifact; `npx nx build api` produces the Swagger spec uploaded as `api-swagger`.
+`npm run api:test:coverage` writes `apps/api/coverage` and enforces the equivalent program target in `apps/api/jest.config.js`: 95% statements, 90% branches, 95% functions, and 95% lines. API coverage is kept separate from the mobile/library merged gate. CI publishes it as the `api-coverage` artifact; `npx nx build api` produces the Swagger spec uploaded as `api-swagger`.
 
 Use `npm run api:build`, `npm run api:lint`, and `npm run api:typecheck` for the other Nx targets.
 

@@ -38,6 +38,11 @@ describe('Metadata Helpers', () => {
       expect(result.keywords).toEqual([]);
     });
 
+    it('should handle an empty keywords string', () => {
+      const result = model_metadata({ keywords: '' });
+      expect(result.keywords).toEqual([]);
+    });
+
     it('should provide default empty strings for missing fields', () => {
       const result = model_metadata({});
 
