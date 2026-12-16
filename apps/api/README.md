@@ -66,4 +66,4 @@ docker compose -f apps/api/docker-compose.yml config
 
 The API container runs the compiled `apps/api/dist` output. The image installs only the API workspace's production dependencies; the shared types package is compiled during the build stage.
 
-`.github/workflows/api-deploy.yml` validates API and shared-type changes on pull requests. On `main` pushes that touch the API paths, it builds and pushes both images to `bookmarklyregistry` and deploys the rendered compose file to the `bookmarkly-service` App Service. It uses the repository's `AZURE_CREDENTIALS` secret and never commits Azure credentials.
+`.github/workflows/api-ci.yml` validates API and shared-type changes and builds both Docker images. It does not push images or deploy; Azure deployment is deferred to the production cutover in #47. The compose files retain the existing `bookmarklyregistry` and `bookmarkly-service` names as deployment templates, but this migration does not require Azure credentials.

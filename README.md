@@ -158,7 +158,7 @@ Pull requests compare against `origin/main`; main builds compare against `HEAD~1
 
 See `docs/nx-migration-baseline.md` for the Phase 0 baseline and the local CI timing comparison.
 
-`.github/workflows/api-deploy.yml` validates the API and shared types on pull requests. On `main` pushes that touch `apps/api`, `libs/shared/types`, or the workspace manifests, it builds and pushes the API and Nginx images to Azure Container Registry and deploys the rendered compose file to Azure App Service. The workflow uses the repository's `AZURE_CREDENTIALS` secret; no Azure credentials are committed.
+`.github/workflows/api-ci.yml` validates the API and shared types on pull requests and main pushes that touch `apps/api`, `libs/shared/types`, or the workspace manifests. It also builds both Docker images to verify the migration, but it does not push images or deploy. Azure deployment is deferred to the production cutover in #47 and requires no Azure credentials in this migration.
 
 ## Migration
 

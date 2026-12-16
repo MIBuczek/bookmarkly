@@ -1,0 +1,59 @@
+name: API CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'libs/shared/types/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.dockerignore'
+      - '.github/workflows/api-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'libs/shared/types/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.dockerignore'
+      - '.github/workflows/api-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate API
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx nx run-many -t lint typecheck test -p api types
+      - run: npx nx build api
+      - run: docker compose -f apps/api/docker-compose.yml config > /dev/null
+
+  images:
+    name: Build API images
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f apps/api/Dockerfile -t bookmarkly-service:ci .
+      - name: Build Nginx image
+        run: docker build -f apps/api/nginx/Dockerfile -t bookmarkly-nginx:ci apps/api/nginx
+      - name: Validate Nginx configuration
+        run: docker run --rm --add-host bookmarkly-service:127.0.0.1 bookmarkly-nginx:ci nginx -t
