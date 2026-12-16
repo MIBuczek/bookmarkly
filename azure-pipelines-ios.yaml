@@ -68,5 +68,25 @@ steps:
   - script: npx nx affected -t lint test typecheck --base=$(NX_BASE) --parallel=3
     displayName: 'Lint, test, and typecheck affected projects'
 
+  - script: npx nx run api:build
+    displayName: 'Build API'
+
+  - script: npm run api:test:coverage
+    displayName: 'API coverage gate'
+
+  - task: PublishPipelineArtifact@1
+    displayName: 'Publish API coverage'
+    condition: succeeded()
+    inputs:
+      targetPath: 'apps/api/coverage'
+      artifact: 'api-coverage'
+
+  - task: PublishPipelineArtifact@1
+    displayName: 'Publish Swagger spec'
+    condition: succeeded()
+    inputs:
+      targetPath: 'apps/api/dist/swagger.json'
+      artifact: 'api-swagger'
+
   - script: npm run test:coverage
-    displayName: 'Merged unit-test coverage gate'
+    displayName: 'Merged mobile/library coverage gate'
