@@ -1,6 +1,6 @@
 # Bookmarkly
 
-Bookmarkly is an Expo/React Native bookmark manager organized as an Nx monorepo. The app lives in `apps/mobile`; shared code lives in `libs/`.
+Bookmarkly is an Expo/React Native bookmark manager organized as an Nx monorepo. The app lives in `apps/mobile`; shared code lives in `libs/`. Start with [docs/project-documentation.md](docs/project-documentation.md) for the full project guide and [docs/diagrams/azure-infrastructure.svg](docs/diagrams/azure-infrastructure.svg) for the Azure architecture graphic.
 
 ## Stack
 
@@ -24,7 +24,7 @@ Bookmarkly is an Expo/React Native bookmark manager organized as an Nx monorepo.
 | `libs/ui`             | Presentational components and primitives.                                                                                                       |
 | `libs/features/auth`  | Sign-in, sign-up, verification, auth providers, and the auth guard.                                                                             |
 | `libs/features/links` | Dashboard/details screens, link forms, and link hooks.                                                                                          |
-| `docs`                | Migration notes and the Phase 0 baseline.                                                                                                       |
+| `docs`                | Project documentation, Azure architecture, migration notes, and the Phase 0 baseline.                                                           |
 
 ## Getting started
 

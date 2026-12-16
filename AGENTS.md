@@ -2,6 +2,8 @@
 
 Repository-specific context for OpenHands and other agents.
 
+Start with [docs/project-documentation.md](docs/project-documentation.md) for the system overview, API routes, local workflow, CI/CD, and Azure architecture. The standalone infrastructure graphic is [docs/diagrams/azure-infrastructure.svg](docs/diagrams/azure-infrastructure.svg).
+
 ## Project layout
 
 - `apps/mobile` — Expo/React Native app.
