@@ -163,7 +163,7 @@ Pull requests compare against `origin/main`; main builds compare against `HEAD~1
 
 See `docs/nx-migration-baseline.md` for the Phase 0 baseline and the local CI timing comparison.
 
-`.github/workflows/api-ci.yml` validates the API and shared types on pull requests and main pushes that touch `apps/api`, `libs/shared/types`, or the workspace manifests. It publishes the API coverage report and Swagger spec as `api-coverage` and `api-swagger` artifacts. It also builds both Docker images to verify the migration, but it does not push images or deploy. Production deployment is a separate manual workflow, `.github/workflows/api-deploy.yml`; see [docs/production-cutover.md](docs/production-cutover.md) for the deployment, smoke-check, rollback, and archive procedure.
+`.github/workflows/api-ci.yml` validates the API and shared types on pull requests and main pushes that touch `apps/api`, `libs/shared/types`, or the workspace manifests. It publishes the API coverage report and Swagger spec as `api-coverage` and `api-swagger` artifacts. It also builds both Docker images to verify the migration, but it does not push images or deploy. Production deployment is a separate manual workflow, `.github/workflows/api-deploy.yml`; see [docs/production-cutover.md](docs/production-cutover.md) for the deployment, smoke-check, rollback, and archive procedure. [docs/azure-infrastructure-proposal.md](docs/azure-infrastructure-proposal.md) describes the target Azure shape, identity model, and phased hardening plan.
 
 ## Migration
 
