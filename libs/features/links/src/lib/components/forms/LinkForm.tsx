@@ -9,7 +9,7 @@ import { Colors } from '@bookmarkly/shared/utils';
 import { cloneDeep, isNumber } from 'lodash-es';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTranslation } from 'react-i18next';
-import { TLink } from '@bookmarkly/shared/types';
+import { TCreateLink, TLink, TLinkDraft } from '@bookmarkly/shared/types';
 import { useToast } from 'react-native-toast-notifications';
 import { linkFormSchema } from '../../schemas';
 
@@ -27,7 +27,7 @@ const INITIAL_LINK_FORM: TLinkForm = {
 
 interface LinkFormProps {
   handleClose: () => void;
-  link?: TLink;
+  link?: TLink | TLinkDraft;
   formState: 'new' | 'edit';
 }
 
@@ -98,7 +98,7 @@ export const LinkForm = ({ handleClose, link, formState }: Readonly<LinkFormProp
     setValue('tag', '');
   }, [formTags, editTagIndex]);
 
-  const saveNewLinkCallback = async (_link: TLink) => {
+  const saveNewLinkCallback = async (_link: TCreateLink) => {
     try {
       const { data } = await linkServices.addLink(_link);
       dispatch(
@@ -145,7 +145,7 @@ export const LinkForm = ({ handleClose, link, formState }: Readonly<LinkFormProp
         await saveNewLinkCallback(_link);
         return;
       }
-      await updateLinkCallback(_link);
+      await updateLinkCallback(_link as TLink);
     },
     [link, dispatch, reset, handleClose, formTags],
   );

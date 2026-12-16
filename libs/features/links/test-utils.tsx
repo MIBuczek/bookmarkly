@@ -46,7 +46,7 @@ export const makeUser = (overrides: Partial<TUser> = {}): TUser => ({
   settings: {
     avatar: 'Ryker',
     fontSize: 16,
-    notification: 'granted' as never,
+    notification: 'granted',
     appearance: 'light',
     language: 'en',
   },

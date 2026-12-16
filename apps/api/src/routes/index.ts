@@ -25,14 +25,20 @@ const router = Router();
  *         application/json:
  *           schema:
  *             type: object
- *             required: [phone, name, email]
+ *             required: [user]
  *             properties:
- *               phone: { type: string, example: "+1234567890" }
- *               name: { type: string, example: "John Doe" }
- *               email: { type: string, example: "john@example.com" }
+ *               user:
+ *                 $ref: '#/components/schemas/SignUpUser'
  *     responses:
  *       201:
  *         description: User registered, OTP sent
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message: { type: string }
+ *                 userId: { type: string }
  *       400:
  *         description: Invalid input or phone format
  *       409:
@@ -58,6 +64,13 @@ router.post('/sign-up', catch_async(sign_up));
  *     responses:
  *       200:
  *         description: OTP sent successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message: { type: string }
+ *                 phone: { type: string }
  *       401:
  *         description: Invalid phone number (user not found)
  */
@@ -87,6 +100,7 @@ router.post('/sign-in', catch_async(sing_in));
  *             schema:
  *               type: object
  *               properties:
+ *                 message: { type: string }
  *                 token: { type: string }
  *                 user: { $ref: '#/components/schemas/User' }
  */
@@ -114,6 +128,9 @@ router.post('/verify-code', catch_async(verify_code));
  *                   example: true
  *                 user:
  *                   $ref: '#/components/schemas/User'
+ *                 token:
+ *                   type: string
+ *                   nullable: true
  *       401:
  *         description: Token is missing or invalid.
  *       404:
@@ -124,7 +141,7 @@ router.get('/verify-session', catch_async(verify_session));
 /**
  * @openapi
  * /api/user-settings:
- *   post:
+ *   patch:
  *     summary: Update user settings
  *     tags: [User]
  *     security:
@@ -140,6 +157,13 @@ router.get('/verify-session', catch_async(verify_session));
  *     responses:
  *       200:
  *         description: Settings updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message: { type: string }
+ *                 settings: { $ref: '#/components/schemas/UserSettings' }
  */
 router.patch('/user-settings', verify_jwt, catch_async(user_settings));
 
@@ -163,6 +187,12 @@ router.patch('/user-settings', verify_jwt, catch_async(user_settings));
  *     responses:
  *       201:
  *         description: Metadata generated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data: { $ref: '#/components/schemas/LinkMetadata' }
  */
 router.post('/generate-metadata', verify_jwt, catch_async(metadata_generator));
 
@@ -201,6 +231,13 @@ router.post('/generate-metadata', verify_jwt, catch_async(metadata_generator));
  *     responses:
  *       201:
  *         description: Link created
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message: { type: string }
+ *                 data: { $ref: '#/components/schemas/Link' }
  */
 router.get('/links', verify_jwt, catch_async(get_links));
 
@@ -260,10 +297,17 @@ router.post('/links', verify_jwt, catch_async(create_link));
  *           schema:
  *             type: object
  *             properties:
- *               link: { type: object }
+ *               link: { $ref: '#/components/schemas/LinkUpdate' }
  *     responses:
  *       200:
  *         description: Link updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message: { type: string }
+ *                 data: { $ref: '#/components/schemas/Link' }
  *   delete:
  *     summary: Delete a link
  *     tags: [Links]

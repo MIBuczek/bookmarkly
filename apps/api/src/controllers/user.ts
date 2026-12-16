@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { UpdateUserSettingsRequest } from 'types/requests';
 import userModel from 'models/user.model';
 import createError from 'http-errors';
+import type { TUpdateUserSettingsResponse } from '@bookmarkly/shared/types';
 
 /**
  * Updates the user's settings in the database.
@@ -33,8 +34,9 @@ export const user_settings = async (req: UpdateUserSettingsRequest, res: Respons
 
   const savedUser = await userModel.update_settings(user.id, phone, settings);
 
-  res.status(200).json({
+  const response: TUpdateUserSettingsResponse = {
     message: 'User settings updated successfully',
-    settings: savedUser?.settings,
-  });
+    settings: savedUser?.settings as TUpdateUserSettingsResponse['settings'],
+  };
+  res.status(200).json(response);
 };

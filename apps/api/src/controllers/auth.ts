@@ -6,6 +6,12 @@ import createError from 'http-errors';
 import userModel from 'models/user.model';
 import otpModel from 'models/otp.model';
 import { JWTVerified } from 'types/auth';
+import type {
+  TSignInResponse,
+  TSignUpResponse,
+  TVerifyCodeResponse,
+  TVerifySessionResponse,
+} from '@bookmarkly/shared/types';
 
 /**
  * Handles user sign-up requests by validating input, checking for existing users,
@@ -58,10 +64,11 @@ export const sign_up = async (req: SingUpRequest, res: Response): Promise<void> 
 
   await sendSMS(user.phone, `Your verification code is: ${otpData.otp}. Valid for 5 minutes.`);
 
-  res.status(201).json({
+  const response: TSignUpResponse = {
     message: 'User registered. OTP sent successfully to your phone',
     userId: savedUser?.id,
-  });
+  };
+  res.status(201).json(response);
 };
 
 /**
@@ -103,10 +110,11 @@ export const sing_in = async (req: SingInRequest, res: Response): Promise<void> 
 
   await sendSMS(phone, `Your verification code is: ${otpData.otp}. Valid for 5 minutes.`);
 
-  res.status(200).json({
+  const response: TSignInResponse = {
     message: 'Code was sent successfully to your phone',
     phone,
-  });
+  };
+  res.status(200).json(response);
 };
 
 /**
@@ -168,11 +176,12 @@ export const verify_code = async function (req: VerifyCodeRequest, res: Response
 
   const token = generateToken(user);
 
-  res.status(200).json({
+  const response: TVerifyCodeResponse = {
     message: 'Successfully authenticated',
     user,
     token,
-  });
+  };
+  res.status(200).json(response);
 };
 
 /**
@@ -192,11 +201,12 @@ export const verify_session = async (req: VerifyCodeRequest, res: Response): Pro
   const decoded = verifyToken(token) as JWTVerified;
 
   if (!decoded) {
-    res.status(200).json({
+    const response: TVerifySessionResponse = {
       valid: false,
       token: null,
       user: null,
-    });
+    };
+    res.status(200).json(response);
     return;
   }
 
@@ -212,9 +222,10 @@ export const verify_session = async (req: VerifyCodeRequest, res: Response): Pro
 
   const refreshedToken = generateToken(user);
 
-  res.status(200).json({
+  const response: TVerifySessionResponse = {
     token: refreshedToken,
     valid: true,
     user,
-  });
+  };
+  res.status(200).json(response);
 };

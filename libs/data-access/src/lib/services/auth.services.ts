@@ -1,9 +1,13 @@
 import { API_URLS, axiosInstance } from './utils';
-import { TSignItPayload, TSignUpPayload, TUser, TVerifyCodePayload } from '@bookmarkly/shared/types';
-
-type TSingInResponse = {
-  message: string;
-};
+import type {
+  TSignItPayload,
+  TSignUpPayload,
+  TSingInResponse,
+  TSingUpResponse,
+  TVerifyCodePayload,
+  TVerifyCodeResponse,
+  TVerifySessionResponse,
+} from '@bookmarkly/shared/types';
 
 const singIn = async (payload: TSignItPayload): Promise<TSingInResponse> => {
   try {
@@ -14,8 +18,6 @@ const singIn = async (payload: TSignItPayload): Promise<TSingInResponse> => {
   }
 };
 
-type TSingUpResponse = TSingInResponse;
-
 const singUp = async (payload: TSignUpPayload): Promise<TSingUpResponse> => {
   try {
     const response = await axiosInstance.post(API_URLS.AUTH_SING_UP_URL, payload);
@@ -25,12 +27,6 @@ const singUp = async (payload: TSignUpPayload): Promise<TSingUpResponse> => {
   }
 };
 
-type TVerifyCodeResponse = {
-  message: string;
-  user: TUser;
-  token: string;
-};
-
 const verifyCode = async (payload: TVerifyCodePayload): Promise<TVerifyCodeResponse> => {
   try {
     const response = await axiosInstance.post<TVerifyCodeResponse>(API_URLS.AUTH_VERIFY_CODE_URL, payload);
@@ -38,11 +34,6 @@ const verifyCode = async (payload: TVerifyCodePayload): Promise<TVerifyCodeRespo
   } catch (e) {
     throw new Error('[verifyCode] ' + JSON.stringify(e));
   }
-};
-
-type TVerifySessionResponse = {
-  valid: boolean;
-  user: TUser | null;
 };
 
 const verifySession = async (): Promise<TVerifySessionResponse> => {

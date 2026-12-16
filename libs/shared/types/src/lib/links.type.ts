@@ -1,4 +1,4 @@
-type TLink = {
+export type TLink = {
   id: string;
   userPhone: string;
   url: string;
@@ -14,12 +14,46 @@ type TLink = {
   createdAt: string;
 };
 
-type TCreateLink = Omit<TLink, 'id' | 'createdAt'>;
+export type TCreateLink = Pick<TLink, 'url' | 'title' | 'description' | 'author' | 'image' | 'tags'> &
+  Partial<Pick<TLink, 'logo' | 'source' | 'read' | 'comments'>>;
 
-type TUpdateLink = Partial<TLink>;
+export type TUpdateLink = Partial<Omit<TLink, 'userPhone' | 'createdAt'>>;
 
-type TMetadata = Record<'url', string | null>;
+export type TNewLink = TCreateLink & Pick<TLink, 'userPhone'>;
 
-type TGeneratedMetadataLink = Omit<TLink, 'tags'> & { keywords: string[] };
+export type TMetadata = {
+  url: string | null;
+};
 
-export type { TLink, TCreateLink, TUpdateLink, TMetadata, TGeneratedMetadataLink };
+export type TGeneratedMetadataLink = {
+  url: string;
+  title: string;
+  description: string;
+  author: string;
+  image: string;
+  keywords: string[];
+};
+
+export type TLinkDraft = TGeneratedMetadataLink & Pick<TLink, 'tags'>;
+
+export type TLinksResponse = {
+  count: number;
+  links: TLink[];
+};
+
+export type TLinkResponse = {
+  message: string;
+  data: TLink;
+};
+
+export type TDeleteLinkResponse = {
+  message: string;
+  id: string;
+};
+
+export type TGenerateMetadataResponse = {
+  data: TGeneratedMetadataLink;
+};
+
+export type ILink = TLink;
+export type INewLink = TNewLink;

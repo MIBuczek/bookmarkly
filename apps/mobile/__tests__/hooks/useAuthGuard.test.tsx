@@ -38,7 +38,7 @@ describe('useAuthGuard', () => {
     const store = createTestStore({
       user: { ...userSlice.getInitialState(), token: 'token' },
     });
-    jest.spyOn(authServices, 'verifySession').mockResolvedValue({ valid: true, user: testUser });
+    jest.spyOn(authServices, 'verifySession').mockResolvedValue({ valid: true, user: testUser, token: 'token' });
     const { result } = await renderHook(() => useAuthGuard(), { wrapper: createWrapper(store) });
 
     await act(async () => {
@@ -54,7 +54,7 @@ describe('useAuthGuard', () => {
     const store = createTestStore({
       user: { ...userSlice.getInitialState(), token: 'token', isLoggedIn: true },
     });
-    jest.spyOn(authServices, 'verifySession').mockResolvedValue({ valid: false, user: null });
+    jest.spyOn(authServices, 'verifySession').mockResolvedValue({ valid: false, user: null, token: null });
     const { result } = await renderHook(() => useAuthGuard(), { wrapper: createWrapper(store) });
 
     await act(async () => {

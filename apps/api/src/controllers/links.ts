@@ -1,3 +1,20 @@
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     LinkMetadata:
+ *       type: object
+ *       required: [url, title, description, author, image, keywords]
+ *       properties:
+ *         url: { type: string, format: uri }
+ *         title: { type: string }
+ *         description: { type: string }
+ *         author: { type: string }
+ *         image: { type: string }
+ *         keywords:
+ *           type: array
+ *           items: { type: string }
+ */
 import { Response } from 'express';
 import url_metadata from 'url-metadata';
 import { model_metadata } from 'utils/metadata-helpers';
@@ -10,6 +27,12 @@ import {
   UpdateLinkRequest,
 } from 'types/requests';
 import linkModel from 'models/link.model';
+import type {
+  TDeleteLinkResponse,
+  TGenerateMetadataResponse,
+  TLinkResponse,
+  TLinksResponse,
+} from '@bookmarkly/shared/types';
 
 /**
  * Asynchronous handler function to generate metadata for a given URL.
@@ -29,7 +52,8 @@ export const metadata_generator = async (req: MetadataRequest, res: Response) =>
 
   const final_data = model_metadata(data);
 
-  res.status(201).json({ data: final_data });
+  const response: TGenerateMetadataResponse = { data: final_data };
+  res.status(201).json(response);
 };
 
 /**
@@ -57,10 +81,11 @@ export const get_links = async (req: BaseRequest, res: Response) => {
 
   const links = await linkModel.findAllByUser(phone);
 
-  res.status(200).json({
+  const response: TLinksResponse = {
     count: links.length,
     links,
-  });
+  };
+  res.status(200).json(response);
 };
 
 /**
@@ -99,10 +124,11 @@ export const create_link = async (req: CreateLinkRequest, res: Response) => {
     userPhone: phone,
   });
 
-  res.status(201).json({
+  const response: TLinkResponse = {
     message: 'Link saved successfully',
-    data: savedLink,
-  });
+    data: savedLink as TLinkResponse['data'],
+  };
+  res.status(201).json(response);
 };
 
 /**
@@ -145,10 +171,11 @@ export const update_link = async (req: UpdateLinkRequest, res: Response) => {
 
   const updatedLink = await linkModel.update(id, phone, link);
 
-  res.status(200).json({
+  const response: TLinkResponse = {
     message: 'Link updated successfully',
-    data: updatedLink,
-  });
+    data: updatedLink as TLinkResponse['data'],
+  };
+  res.status(200).json(response);
 };
 
 /**
@@ -179,8 +206,9 @@ export const delete_link = async (req: DeleteLinkRequest, res: Response) => {
 
   await linkModel.delete(id, phone);
 
-  res.status(200).json({
+  const response: TDeleteLinkResponse = {
     message: 'Link deleted successfully',
     id: id,
-  });
+  };
+  res.status(200).json(response);
 };

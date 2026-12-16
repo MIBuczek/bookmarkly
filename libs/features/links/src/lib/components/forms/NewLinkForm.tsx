@@ -9,7 +9,7 @@ import { LinkForm } from './LinkForm';
 import { Colors } from '@bookmarkly/shared/utils';
 import { twMerge } from 'tailwind-merge';
 import { useTranslation } from 'react-i18next';
-import { TLink } from '@bookmarkly/shared/types';
+import { TLinkDraft } from '@bookmarkly/shared/types';
 import { linkServices } from '@bookmarkly/data-access';
 import { useToast } from 'react-native-toast-notifications';
 import { newLinkFormSchema } from '../../schemas';
@@ -33,7 +33,7 @@ export const NewLinkForm = ({ visible, onRequestClose }: Readonly<NewLinkFormPro
   const toast = useToast();
 
   const [metadataGenerated, setMetadataGenerated] = useState(false);
-  const [metadata, setMetadata] = useState<TLink | undefined>();
+  const [metadata, setMetadata] = useState<TLinkDraft | undefined>();
 
   const {
     control,
@@ -58,7 +58,7 @@ export const NewLinkForm = ({ visible, onRequestClose }: Readonly<NewLinkFormPro
   const onSubmit = async ({ url }: TNewLinkForm) => {
     try {
       const { data } = await linkServices.generateMetadata(url);
-      const newLink: TLink = { ...data, tags: [...data.keywords] };
+      const newLink: TLinkDraft = { ...data, tags: [...data.keywords] };
       setMetadata(newLink);
       setMetadataGenerated(true);
     } catch (error) {

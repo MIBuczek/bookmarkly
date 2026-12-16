@@ -20,7 +20,8 @@
       "models/*": ["models/*"],
       "middleware/*": ["middleware/*"],
       "types/*": ["types/*"],
-      "utils/*": ["utils/*"]
+      "utils/*": ["utils/*"],
+      "@bookmarkly/shared/types": ["../../../dist/libs/shared/types/src/index.d.ts"]
     }
   },
   "include": ["src/**/*.ts"]

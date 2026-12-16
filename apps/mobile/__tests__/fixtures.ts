@@ -3,7 +3,7 @@ import type { TLink, TUser, TUserSettings } from '@bookmarkly/shared/types';
 export const testSettings: TUserSettings = {
   avatar: '',
   fontSize: 16,
-  notification: 'granted' as TUserSettings['notification'],
+  notification: 'granted',
   appearance: 'light',
   language: 'en',
 };

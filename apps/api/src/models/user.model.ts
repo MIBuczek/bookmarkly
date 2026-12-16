@@ -1,5 +1,6 @@
 import { Container, Resource } from '@azure/cosmos';
 import { usersContainer } from 'config/cosmo';
+import type { TAddUser, TUser, TUserSettings } from '@bookmarkly/shared/types';
 
 /**
  * @swagger
@@ -12,8 +13,9 @@ import { usersContainer } from 'config/cosmo';
  *           type: string
  *           description: URL or path to user's avatar image
  *         notification:
- *           type: boolean
- *           description: Whether notifications are enabled for the user
+ *           type: string
+ *           enum: [granted, denied, undetermined]
+ *           description: Expo push-notification permission status
  *         fontSize:
  *           type: integer
  *           description: User's preferred font size (in pixels)'
@@ -25,13 +27,7 @@ import { usersContainer } from 'config/cosmo';
  *           type: string
  *           description: User's preferred language code (e.g., en, es, fr)
  */
-export interface IUserSettings {
-  avatar: string;
-  notification: boolean;
-  fontSize: number;
-  appearance: 'light' | 'dark' | 'system';
-  language: string;
-}
+export type IUserSettings = TUserSettings;
 
 /**
  * @swagger
@@ -73,16 +69,7 @@ export interface IUserSettings {
  *           format: date-time
  *           description: Timestamp when the user was last updated
  */
-export interface IUser {
-  id: string;
-  phone: string;
-  tokenVersion: number;
-  email: string;
-  name: string;
-  settings: IUserSettings;
-  createdAt: string;
-  updatedAt: string;
-}
+export type IUser = TUser;
 
 /**
  * @swagger
@@ -110,7 +97,7 @@ export interface IUser {
  *         settings:
  *           $ref: '#/components/schemas/UserSettings'
  */
-export type ISingUpUser = Omit<IUser, 'id' | 'updatedAt' | 'createdAt' | 'tokenVersion'>;
+export type ISingUpUser = TAddUser;
 
 const validateUser = (data: Partial<IUser>) => {
   const errors: string[] = [];

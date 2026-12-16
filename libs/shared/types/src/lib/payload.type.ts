@@ -1,41 +1,18 @@
-import { TCreateLink, TUpdateLink } from './links.type';
-import { TAddUser, TUserSettings } from './uset.type';
+import type { TCreateLink, TUpdateLink } from './links.type';
+import type { TUserSettings } from './user.type';
 
-type TSignItPayload = {
-  phone: string;
-};
-
-type TSignUpPayload = {
-  user: TAddUser;
-};
-
-type TVerifyCodePayload = {
-  phone: string;
-  otp: string;
-};
-
-type TAddLinkPayload = {
+export type TAddLinkPayload = {
   link: TCreateLink;
 };
 
-type TUpdateLinkPayload = {
+export type TUpdateLinkPayload = {
   link: TUpdateLink;
 };
 
-type TDeleteLinkPayload = {
+export type TDeleteLinkPayload = {
   id: string;
 };
 
-type TUpdateUserSettingsPayload = {
+export type TUpdateUserSettingsPayload = {
   settings: Partial<TUserSettings>;
-};
-
-export type {
-  TSignItPayload,
-  TSignUpPayload,
-  TVerifyCodePayload,
-  TAddLinkPayload,
-  TUpdateLinkPayload,
-  TDeleteLinkPayload,
-  TUpdateUserSettingsPayload,
 };
