@@ -27,6 +27,22 @@ describe('LinkModel', () => {
       await expect(linkModel.create(invalidData)).rejects.toThrow(/valid URL/);
     });
 
+    it('should throw error if userPhone is missing', async () => {
+      await expect(
+        linkModel.create({ url: 'https://jestjs.io', title: 'Jest' } as any)
+      ).rejects.toThrow('Valid user phone is required');
+    });
+
+    it('should throw error if title is too long', async () => {
+      await expect(
+        linkModel.create({
+          userPhone: '+1234567890',
+          url: 'https://jestjs.io',
+          title: 'x'.repeat(201),
+        } as any)
+      ).rejects.toThrow('Title is too long');
+    });
+
     it('should successfully create a link with defaults', async () => {
       const validData = {
         userPhone: '+1234567890',
@@ -68,6 +84,36 @@ describe('LinkModel', () => {
         { partitionKey: phone } // Ensuring partitionKey optimization
       );
       expect(result).toEqual(mockLinks);
+    });
+  });
+
+  describe('delete', () => {
+    it('should delete the item using ID and partition key', async () => {
+      const deleteMock = jest.fn().mockResolvedValue({});
+      (mockContainer.item as jest.Mock).mockReturnValue({ delete: deleteMock });
+
+      await expect(linkModel.delete('link-1', '+1234567890')).resolves.toBe(true);
+      expect(mockContainer.item).toHaveBeenCalledWith('link-1', '+1234567890');
+      expect(deleteMock).toHaveBeenCalled();
+    });
+  });
+
+  describe('findByUrl', () => {
+    it('should query by URL with the URL as partition key', async () => {
+      const url = 'https://jestjs.io';
+      const links = [{ id: '1', url }];
+
+      (mockContainer.items.query as jest.Mock).mockReturnValue({
+        fetchAll: jest.fn().mockResolvedValue({ resources: links }),
+      });
+
+      await expect(linkModel.findByUrl(url)).resolves.toEqual(links[0]);
+      expect(mockContainer.items.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          parameters: [{ name: '@url', value: url }],
+        }),
+        { partitionKey: url }
+      );
     });
   });
 

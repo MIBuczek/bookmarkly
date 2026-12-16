@@ -7,10 +7,10 @@ module.exports = {
   setupFiles: ['<rootDir>/jest.setup.js'],
   coverageThreshold: {
     global: {
-      statements: 86.1,
-      branches: 73.4,
-      functions: 86.0,
-      lines: 85.8,
+      statements: 95,
+      branches: 90,
+      functions: 95,
+      lines: 95,
     },
   },
   moduleNameMapper: {

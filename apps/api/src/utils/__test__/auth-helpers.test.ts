@@ -1,9 +1,10 @@
-import { generateToken, isValidPhoneNumber } from '../auth-helpers';
-import { sign } from 'jsonwebtoken';
+import { generateToken, isValidPhoneNumber, verifyToken } from '../auth-helpers';
+import { sign, verify } from 'jsonwebtoken';
 
-// Mock jsonwebtoken sign
+// Mock jsonwebtoken signing and verification
 jest.mock('jsonwebtoken', () => ({
   sign: jest.fn(),
+  verify: jest.fn(),
 }));
 
 describe('Auth Helpers', () => {
@@ -70,12 +71,40 @@ describe('Auth Helpers', () => {
       );
     });
 
-    it('should use fallback secret if JWT_SECRET is missing', () => {
+    it('should throw when JWT_SECRET is missing at module load', () => {
+      const originalSecret = process.env.JWT_SECRET;
       delete process.env.JWT_SECRET;
+      jest.resetModules();
 
-      generateToken(mockUser);
+      expect(() => {
+        jest.isolateModules(() => {
+          require('../auth-helpers');
+        });
+      }).toThrow('JWT_SECRET is not defined');
 
-      expect(sign).toHaveBeenCalledWith(expect.any(Object), 'test-secret', expect.any(Object));
+      process.env.JWT_SECRET = originalSecret;
+    });
+  });
+
+  describe('verifyToken', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it('should return the decoded payload for a valid token', () => {
+      const payload = { phone: '+1234567890', userId: 'user-123' };
+      (verify as jest.Mock).mockReturnValue(payload);
+
+      expect(verifyToken('valid-token')).toEqual(payload);
+      expect(verify).toHaveBeenCalledWith('valid-token', 'test-secret');
+    });
+
+    it('should return null when verification fails', () => {
+      (verify as jest.Mock).mockImplementation(() => {
+        throw new Error('invalid token');
+      });
+
+      expect(verifyToken('invalid-token')).toBeNull();
     });
   });
 });

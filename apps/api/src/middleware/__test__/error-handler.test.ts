@@ -59,6 +59,40 @@ describe('Error Handler Middleware', () => {
       process.env.NODE_ENV = 'test';
     });
 
+    it('should preserve a numeric status from a non-Error object', () => {
+      const error = { status: 422, message: 'Unprocessable request' };
+
+      global_error_handler(error, mockRequest as Request, mockResponse as Response, nextFunction);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(422);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        error: 'Error',
+        message: 'Unprocessable request',
+      });
+    });
+
+    it('should use 500 when an object status is not numeric', () => {
+      const error = { status: '422', message: 'Bad status' };
+
+      global_error_handler(error, mockRequest as Request, mockResponse as Response, nextFunction);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        error: 'InternalServerError',
+        message: 'Bad status',
+      });
+    });
+
+    it('should handle null errors as internal server errors', () => {
+      global_error_handler(null, mockRequest as Request, mockResponse as Response, nextFunction);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        error: 'InternalServerError',
+        message: 'Internal Server Error',
+      });
+    });
+
     it('should handle unknown error types gracefully', () => {
       const error = 'Something went wrong string';
 

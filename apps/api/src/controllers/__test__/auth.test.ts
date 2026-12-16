@@ -34,6 +34,26 @@ describe('Auth Controller', () => {
       );
     });
 
+    it('should return 400 if phone number format is invalid', async () => {
+      mockRequest = { body: { user: { phone: '12345', name: 'Test' } } };
+
+      await expect(sign_up(mockRequest, mockResponse)).rejects.toThrow(
+        'Invalid phone number format. Use E.164 format (e.g., +1234567890)'
+      );
+      expect(userModel.findByPhone).not.toHaveBeenCalled();
+    });
+
+    it('should return 500 if OTP generation fails', async () => {
+      const userData = { phone: '+1234567890', name: 'New User' };
+      mockRequest = { body: { user: userData } };
+
+      (userModel.findByPhone as jest.Mock).mockResolvedValue(null);
+      (userModel.create as jest.Mock).mockResolvedValue({ id: 'user123', ...userData });
+      (otpModel.upsert as jest.Mock).mockResolvedValue(null);
+
+      await expect(sign_up(mockRequest, mockResponse)).rejects.toThrow('Error generating OTP');
+    });
+
     it('should return 409 if user already exists', async () => {
       mockRequest = {
         body: {
@@ -119,6 +139,51 @@ describe('Auth Controller', () => {
   });
 
   describe('verify_code', () => {
+    it('should return 400 if phone or OTP is missing', async () => {
+      mockRequest = { body: { phone: '+1234567890' } };
+
+      await expect(verify_code(mockRequest, mockResponse)).rejects.toThrow(
+        'Phone number and OTP are required'
+      );
+    });
+
+    it('should return 400 if phone number format is invalid', async () => {
+      mockRequest = { body: { phone: '12345', otp: '123456' } };
+
+      await expect(verify_code(mockRequest, mockResponse)).rejects.toThrow(
+        'Invalid phone number format'
+      );
+    });
+
+    it('should delete the OTP and reject after too many attempts', async () => {
+      const phone = '+1234567890';
+      mockRequest = { body: { phone, otp: '123456' } };
+      const otpRecord = { id: 'otp1', phone, otp: '123456', attempts: 3 };
+
+      (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue(otpRecord);
+
+      await expect(verify_code(mockRequest, mockResponse)).rejects.toThrow(
+        'Maximum verification attempts exceeded. Please request a new OTP.'
+      );
+      expect(otpModel.delete).toHaveBeenCalledWith('otp1', phone);
+    });
+
+    it('should return 404 if the user no longer exists after OTP verification', async () => {
+      const phone = '+1234567890';
+      mockRequest = { body: { phone, otp: '123456' } };
+
+      (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue({
+        id: 'otp1',
+        phone,
+        otp: '123456',
+        attempts: 0,
+      });
+      (userModel.findByPhone as jest.Mock).mockResolvedValue(null);
+
+      await expect(verify_code(mockRequest, mockResponse)).rejects.toThrow('User not found');
+      expect(otpModel.delete).toHaveBeenCalledWith('otp1', phone);
+    });
+
     it('should return 401 if no active OTP is found', async () => {
       mockRequest = { body: { phone: '+1234567890', otp: '111111' } };
       (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue(null);
