@@ -61,7 +61,7 @@ cp apps/api/.env.example apps/api/.env
 docker compose -f apps/api/docker-compose.yml -f apps/api/docker-compose.override.yml up --build
 ```
 
-Nginx listens on port 80 and proxies `/api` and `/api-docs` to the API on port 3000. The base compose file resolves without a local `.env`:
+The API exposes `GET /api` and `GET /api/health` as unauthenticated health checks. Nginx listens on port 80 and proxies `/api` and `/api-docs` to the API on port 3000. The base compose file resolves without a local `.env`:
 
 ```bash
 docker compose -f apps/api/docker-compose.yml config
@@ -69,4 +69,4 @@ docker compose -f apps/api/docker-compose.yml config
 
 The API container runs the compiled `apps/api/dist` output. The image installs only the API workspace's production dependencies; the shared types package is compiled during the build stage.
 
-`.github/workflows/api-ci.yml` validates API and shared-type changes and builds both Docker images. It does not push images or deploy; Azure deployment is deferred to the production cutover in #47. The compose files retain the existing `bookmarklyregistry` and `bookmarkly-service` names as deployment templates, but this migration does not require Azure credentials.
+`.github/workflows/api-ci.yml` validates API and shared-type changes and builds both Docker images. It does not push images or deploy. Production deployment is a separate manual workflow, `.github/workflows/api-deploy.yml`; see [docs/production-cutover.md](../../docs/production-cutover.md) for deployment, smoke checks, rollback, and archive steps. The compose files retain the existing `bookmarklyregistry` and `bookmarkly-service` names as deployment templates.

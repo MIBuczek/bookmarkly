@@ -1,0 +1,167 @@
+name: API Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Image tag to build and deploy. Defaults to the commit SHA.
+        required: false
+        type: string
+      rollback_tag:
+        description: Existing image tag to deploy without rebuilding. Takes precedence over image_tag.
+        required: false
+        type: string
+      confirmation:
+        description: Type deploy to confirm the production change.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-deploy-production
+  cancel-in-progress: false
+
+env:
+  ACR_NAME: ${{ vars.ACR_NAME || 'bookmarklyregistry' }}
+  APP_SERVICE_NAME: ${{ vars.APP_SERVICE_NAME || 'bookmarkly-service' }}
+  API_IMAGE_NAME: ${{ vars.API_IMAGE_NAME || 'bookmarkly-service' }}
+  NGINX_IMAGE_NAME: ${{ vars.NGINX_IMAGE_NAME || 'bookmarkly-nginx' }}
+  API_BASE_URL: ${{ vars.API_BASE_URL || 'https://bookmarkly-service-cfbxg3edg9d5hnh9.westeurope-01.azurewebsites.net' }}
+
+jobs:
+  validate:
+    name: Validate API
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Confirm production deployment
+        if: github.event.inputs.confirmation != 'deploy'
+        run: |
+          echo "::error::Type 'deploy' in the confirmation input to run this workflow."
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx nx run-many -t lint typecheck -p api types
+      - run: npm run api:test:coverage
+      - run: npx nx build api
+
+  deploy:
+    name: Deploy API
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve image tag
+        id: image
+        env:
+          REQUESTED_TAG: ${{ github.event.inputs.image_tag }}
+          ROLLBACK_TAG: ${{ github.event.inputs.rollback_tag }}
+        run: |
+          if [ -n "$ROLLBACK_TAG" ]; then
+            tag="$ROLLBACK_TAG"
+            mode="rollback"
+          elif [ -n "$REQUESTED_TAG" ]; then
+            tag="$REQUESTED_TAG"
+            mode="deploy"
+          else
+            tag="${GITHUB_SHA}"
+            mode="deploy"
+          fi
+
+          if ! [[ "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Invalid image tag: $tag"
+            exit 1
+          fi
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      - name: Check Azure credentials
+        env:
+          AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
+        run: |
+          if [ -z "$AZURE_CREDENTIALS" ]; then
+            echo "::error::AZURE_CREDENTIALS is not configured. Add a service-principal JSON secret with clientId, clientSecret, subscriptionId, and tenantId."
+            exit 1
+          fi
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Login to ACR
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Build and push API images
+        if: steps.image.outputs.mode != 'rollback'
+        env:
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          docker build -f apps/api/Dockerfile -t "$ACR_NAME.azurecr.io/$API_IMAGE_NAME:$IMAGE_TAG" .
+          docker push "$ACR_NAME.azurecr.io/$API_IMAGE_NAME:$IMAGE_TAG"
+          docker build -f apps/api/nginx/Dockerfile -t "$ACR_NAME.azurecr.io/$NGINX_IMAGE_NAME:$IMAGE_TAG" apps/api/nginx
+          docker push "$ACR_NAME.azurecr.io/$NGINX_IMAGE_NAME:$IMAGE_TAG"
+
+      - name: Render production compose
+        env:
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          template = Path('apps/api/docker-compose.prod.yml').read_text()
+          for key in ('ACR_NAME', 'API_IMAGE_NAME', 'NGINX_IMAGE_NAME', 'IMAGE_TAG'):
+              template = template.replace('${' + key + '}', os.environ[key])
+          Path('docker-compose-prod.yml').write_text(template)
+          PY
+          docker compose -f docker-compose-prod.yml config > /dev/null
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.APP_SERVICE_NAME }}
+          configuration-file: ./docker-compose-prod.yml
+
+      - name: Smoke test production API
+        env:
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+
+          health=""
+          for attempt in $(seq 1 30); do
+            if health=$(curl -fsS "$API_BASE_URL/api/health"); then
+              break
+            fi
+            sleep 10
+          done
+
+          if [ -z "$health" ]; then
+            echo "::error::API health check did not become ready"
+            exit 1
+          fi
+
+          test "$health" = '{"status":"ok"}'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$API_BASE_URL/api")" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$API_BASE_URL/api-docs/")" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$API_BASE_URL/api/links")" = "401"
+
+          {
+            echo "### API deployment"
+            echo ""
+            echo "- Image tag: \`$IMAGE_TAG\`"
+            echo "- Health: \`$API_BASE_URL/api/health\` returned 200"
+            echo "- Swagger: \`$API_BASE_URL/api-docs/\` returned 200"
+            echo "- Protected links route: returned 401 without a token"
+          } >> "$GITHUB_STEP_SUMMARY"
