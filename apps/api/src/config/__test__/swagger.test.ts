@@ -16,6 +16,11 @@ describe('Swagger API contracts', () => {
     });
   });
 
+  it('documents unauthenticated health checks', () => {
+    expect(spec.paths['/api'].get.responses['200']).toBeDefined();
+    expect(spec.paths['/api/health'].get.responses['200']).toBeDefined();
+  });
+
   it('documents the sign-up request as a user payload', () => {
     const schema = spec.paths['/api/sign-up'].post.requestBody.content['application/json'].schema;
     expect(schema.properties.user.$ref).toBe('#/components/schemas/SignUpUser');

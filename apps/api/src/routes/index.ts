@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Response, Router } from 'express';
 import { sign_up, sing_in, verify_code, verify_session } from 'controllers/auth';
 import { user_settings } from 'controllers/user';
 import { verify_jwt } from 'middleware/verify-jwt';
@@ -12,6 +12,32 @@ import {
 import { catch_async } from 'middleware/error-handler';
 
 const router = Router();
+
+const healthCheck = (_req: unknown, res: Response) => res.status(200).json({ status: 'ok' });
+
+/**
+ * @openapi
+ * /api:
+ *   get:
+ *     summary: API health check
+ *     tags: [Health]
+ *     responses:
+ *       200:
+ *         description: API is running
+ */
+router.get('/', healthCheck);
+
+/**
+ * @openapi
+ * /api/health:
+ *   get:
+ *     summary: API health check
+ *     tags: [Health]
+ *     responses:
+ *       200:
+ *         description: API is running
+ */
+router.get('/health', healthCheck);
 
 /**
  * @openapi
