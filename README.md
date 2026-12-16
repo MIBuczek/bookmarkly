@@ -126,7 +126,7 @@ Allowed dependency directions:
 | `type:ui`          | `type:data-access`, `type:util` (the `type:data-access` exception is only for `ThemedText`) |
 | `type:util`        | `type:util`                                                                                 |
 
-`scope:mobile` is currently used by every project. Future apps can add their own scope tags and restrict dependencies further. If a new dependency direction is genuinely needed, update `depConstraints` in `eslint.config.js` and explain why in the PR.
+`scope:mobile` is used by the mobile projects. `types` uses `scope:shared` because both the API and mobile app consume it. Future apps can add their own scope tags and restrict dependencies further. If a new dependency direction is genuinely needed, update `depConstraints` in `eslint.config.js` and explain why in the PR.
 
 ## Testing
 
@@ -143,7 +143,7 @@ npm test
 - Use the factories in `apps/mobile/__tests__/fixtures.ts` (`makeUser`, `makeLink`, `makeSettings`) instead of duplicating fixture objects.
 - Run `npm run test:coverage` to collect coverage from every project, merge it, and enforce `coverage.config.json`. The gate is ratcheting: the current minimum starts at the measured baseline, while the program target is 95% statements/lines/functions and 90% branches.
 - Coverage excludes test files, mocks, barrels, type-only files, generated env declarations, and `.expo`. Add an exclusion only with a documented reason.
-- The mobile/lib suite has 275 tests across 7 projects; `apps/api` adds 67 backend tests.
+- The mobile/lib suite has 283 tests across 7 projects; `apps/api` adds 72 backend tests.
 
 ## CI
 
@@ -157,6 +157,8 @@ npm run test:coverage
 Pull requests compare against `origin/main`; main builds compare against `HEAD~1`. `NX_DAEMON=false` and `NX_BRANCH=main` are set in CI. Nx Cloud is optional and is not configured; the local Nx cache is used. The coverage step merges every project report and fails below the ratchet minimum in `coverage.config.json`. A real iOS build needs a separate macOS pipeline with signing.
 
 See `docs/nx-migration-baseline.md` for the Phase 0 baseline and the local CI timing comparison.
+
+`.github/workflows/api-deploy.yml` validates the API and shared types on pull requests. On `main` pushes that touch `apps/api`, `libs/shared/types`, or the workspace manifests, it builds and pushes the API and Nginx images to Azure Container Registry and deploys the rendered compose file to Azure App Service. The workflow uses the repository's `AZURE_CREDENTIALS` secret; no Azure credentials are committed.
 
 ## Migration
 

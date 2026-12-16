@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/coverage
+.git
+.github
+.expo
+.nx
+tmp
+docs
+apps/mobile
+libs/data-access
+libs/features
+libs/ui
+libs/shared/utils
+.env
+.env.*
+!.env.example
