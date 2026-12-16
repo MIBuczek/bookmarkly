@@ -69,21 +69,23 @@ npx nx run mobile:export --platform=ios
 
 Root scripts are thin Nx wrappers. Prefer `npx nx ...` when you need a project-specific command.
 
-| Command                 | Description                                    |
-| ----------------------- | ---------------------------------------------- |
-| `npm start`             | Start the Expo dev server (`mobile:start`).    |
-| `npm run ios`           | Run the iOS app (`mobile:ios`; macOS only).    |
-| `npm run android`       | Run the Android app (`mobile:android`).        |
-| `npm test`              | Run tests for every project.                   |
-| `npm run test:mobile`   | Run the app test suite only.                   |
-| `npm run test:watch`    | Run app tests in watch mode.                   |
-| `npm run test:affected` | Run tests for affected projects.               |
-| `npm run test:coverage` | Merge coverage and enforce the ratchet gate.   |
-| `npm run lint`          | Lint every project.                            |
-| `npm run typecheck`     | Typecheck every project.                       |
-| `npm run verify`        | Affected lint, test, and typecheck (pre-push). |
-| `npm run graph`         | Open the Nx project graph.                     |
-| `npm run format`        | Format with Prettier.                          |
+| Command                     | Description                                                 |
+| --------------------------- | ----------------------------------------------------------- |
+| `npm start`                 | Start the Expo dev server (`mobile:start`).                 |
+| `npm run ios`               | Run the iOS app (`mobile:ios`; macOS only).                 |
+| `npm run android`           | Run the Android app (`mobile:android`).                     |
+| `npm test`                  | Run tests for every project.                                |
+| `npm run api:build`         | Build the API and generated Swagger spec.                   |
+| `npm run api:test`          | Run the API test suite.                                     |
+| `npm run api:test:coverage` | Run API tests with the separate coverage gate.              |
+| `npm run test:watch`        | Run app tests in watch mode.                                |
+| `npm run test:affected`     | Run tests for affected projects.                            |
+| `npm run test:coverage`     | Merge mobile/library coverage and enforce the ratchet gate. |
+| `npm run lint`              | Lint every project.                                         |
+| `npm run typecheck`         | Typecheck every project.                                    |
+| `npm run verify`            | Affected lint, test, and typecheck (pre-push).              |
+| `npm run graph`             | Open the Nx project graph.                                  |
+| `npm run format`            | Format with Prettier.                                       |
 
 ## Folder conventions
 
@@ -141,7 +143,8 @@ npm test
 - Put component tests next to the component in `libs/ui`, `libs/features/auth`, and `libs/features/links`; those projects use `jest-expo` and React Native Testing Library. Put app-level flow tests under `apps/mobile/__tests__`. Pure-logic library specs stay focused on logic with `ts-jest`.
 - Reuse `createTestStore`, `renderWithProviders`, and `renderWithStore` from `apps/mobile/__tests__/test-utils.tsx` for app tests, `createTestStore` / `renderWithProviders` from `libs/ui/test-utils.tsx` for UI tests, and the matching helpers in `libs/features/auth/test-utils.tsx` and `libs/features/links/test-utils.tsx` for auth and links tests. Pass a `wrapper` for router, theme, toast, or i18n providers, or mock those modules at the test boundary when a component only consumes hooks.
 - Use the factories in `apps/mobile/__tests__/fixtures.ts` (`makeUser`, `makeLink`, `makeSettings`) instead of duplicating fixture objects.
-- Run `npm run test:coverage` to collect coverage from every project, merge it, and enforce `coverage.config.json`. The gate is ratcheting: the current minimum starts at the measured baseline, while the program target is 95% statements/lines/functions and 90% branches.
+- Run `npm run test:coverage` to collect mobile/library coverage, merge it, and enforce `coverage.config.json`. The gate is ratcheting: the current minimum starts at the measured baseline, while the program target is 95% statements/lines/functions and 90% branches.
+- API coverage is separate: `npm run api:test:coverage` writes `apps/api/coverage` and enforces the API floor in `apps/api/jest.config.js`. The current API baseline is 86.37% statements / 73.46% branches / 86.04% functions / 86.11% lines; the gate floors are 86.1 / 73.4 / 86.0 / 85.8. API coverage is intentionally not merged into `coverage.config.json` until #46 raises it to the program target.
 - Coverage excludes test files, mocks, barrels, type-only files, generated env declarations, and `.expo`. Add an exclusion only with a documented reason.
 - The mobile/lib suite has 283 tests across 7 projects; `apps/api` adds 72 backend tests.
 
@@ -151,14 +154,16 @@ npm test
 
 ```bash
 npx nx affected -t lint test typecheck --base=$(NX_BASE) --parallel=3
+npx nx run api:build
+npm run api:test:coverage
 npm run test:coverage
 ```
 
-Pull requests compare against `origin/main`; main builds compare against `HEAD~1`. `NX_DAEMON=false` and `NX_BRANCH=main` are set in CI. Nx Cloud is optional and is not configured; the local Nx cache is used. The coverage step merges every project report and fails below the ratchet minimum in `coverage.config.json`. A real iOS build needs a separate macOS pipeline with signing.
+Pull requests compare against `origin/main`; main builds compare against `HEAD~1`. `NX_DAEMON=false` and `NX_BRANCH=main` are set in CI. Nx Cloud is optional and is not configured; the local Nx cache is used. The API build preserves `apps/api/dist/swagger.json`. The API coverage step publishes `apps/api/coverage`; the final mobile/library coverage step merges those reports and fails below the ratchet minimum in `coverage.config.json`. A real iOS build needs a separate macOS pipeline with signing.
 
 See `docs/nx-migration-baseline.md` for the Phase 0 baseline and the local CI timing comparison.
 
-`.github/workflows/api-ci.yml` validates the API and shared types on pull requests and main pushes that touch `apps/api`, `libs/shared/types`, or the workspace manifests. It also builds both Docker images to verify the migration, but it does not push images or deploy. Azure deployment is deferred to the production cutover in #47 and requires no Azure credentials in this migration.
+`.github/workflows/api-ci.yml` validates the API and shared types on pull requests and main pushes that touch `apps/api`, `libs/shared/types`, or the workspace manifests. It publishes the API coverage report and Swagger spec as `api-coverage` and `api-swagger` artifacts. It also builds both Docker images to verify the migration, but it does not push images or deploy. Azure deployment is deferred to the production cutover in #47 and requires no Azure credentials in this migration.
 
 ## Migration
 
