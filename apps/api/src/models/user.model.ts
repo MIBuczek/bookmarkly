@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { Container, Resource } from '@azure/cosmos';
 import { usersContainer } from 'config/cosmo';
 import type { TAddUser, TUser, TUserSettings } from '@bookmarkly/shared/types';
@@ -126,7 +127,7 @@ class UserModel {
     validateUser(userData);
 
     const newUser: IUser = {
-      id: Math.random().toString(36).substring(2, 15),
+      id: randomUUID(),
       ...userData,
       tokenVersion: 0,
       createdAt: new Date().toISOString(),

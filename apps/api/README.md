@@ -23,6 +23,8 @@ Request and response contracts live in `libs/shared/types` and are imported by b
 
 `POST /api/generate-metadata` only fetches public HTTP and HTTPS URLs on default ports. It rejects credentials, localhost, private/link-local/metadata addresses, and caps redirects, fetch time, and response size to limit SSRF and resource-exhaustion risk.
 
+OTP codes are generated with `crypto.randomInt`, stored only as HMAC-SHA256 hashes, and use one deterministic OTP document per phone. Requesting a new code deletes every previous OTP document for that phone, so old codes cannot be reused.
+
 ## Tests
 
 ```bash

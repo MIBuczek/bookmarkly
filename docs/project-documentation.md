@@ -101,7 +101,7 @@ Cosmos DB database: `bookmarkly-db`.
 | Container | Partition key | Contents                                                                                            |
 | --------- | ------------- | --------------------------------------------------------------------------------------------------- |
 | `users`   | `/phone`      | User profile, settings, token version, timestamps.                                                  |
-| `otps`    | `/phone`      | OTP code, expiry, used flag, attempt count. TTL is set to one hour in the infrastructure templates. |
+| `otps`    | `/phone`      | HMAC-SHA256 OTP hash, expiry, used flag, attempt count. TTL is set to one hour in the infrastructure templates. |
 | `links`   | `/userPhone`  | URL, title, description, image, logo, author, source, tags, read state, comments, timestamps.       |
 
 The API creates the database and containers on startup. The Bicep and CLI provisioning options also declare them so a new environment is deterministic.
