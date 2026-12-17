@@ -21,6 +21,9 @@ describe('Auth Controller', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (sendSMS as jest.Mock).mockResolvedValue(undefined);
+    (userModel.delete as jest.Mock).mockResolvedValue(undefined);
+    (otpModel.delete as jest.Mock).mockResolvedValue(undefined);
     mockResponse = {
       status: jest.fn().mockReturnThis(),
       json: jest.fn().mockReturnThis(),
@@ -28,6 +31,12 @@ describe('Auth Controller', () => {
   });
 
   describe('sign_up', () => {
+    beforeEach(() => {
+      (sendSMS as jest.Mock).mockResolvedValue(undefined);
+      (userModel.delete as jest.Mock).mockResolvedValue(undefined);
+      (otpModel.delete as jest.Mock).mockResolvedValue(undefined);
+    });
+
     it('should return 400 if phone number is missing', async () => {
       mockRequest = { body: { name: 'Test User' } };
       await expect(sign_up(mockRequest, mockResponse)).rejects.toThrow(
@@ -41,52 +50,107 @@ describe('Auth Controller', () => {
       await expect(sign_up(mockRequest, mockResponse)).rejects.toThrow(
         'Invalid phone number format. Use E.164 format (e.g., +1234567890)'
       );
-      expect(userModel.findByPhone).not.toHaveBeenCalled();
+      expect(userModel.createIfAbsent).not.toHaveBeenCalled();
     });
 
-    it('should return 500 if OTP generation fails', async () => {
+    it('should create a user, send an OTP, and return 201', async () => {
       const userData = { phone: '+1234567890', name: 'New User' };
       mockRequest = { body: { user: userData } };
 
-      (userModel.findByPhone as jest.Mock).mockResolvedValue(null);
-      (userModel.create as jest.Mock).mockResolvedValue({ id: 'user123', ...userData });
-      (otpModel.upsert as jest.Mock).mockResolvedValue(null);
-
-      await expect(sign_up(mockRequest, mockResponse)).rejects.toThrow('Error generating OTP');
-    });
-
-    it('should return 409 if user already exists', async () => {
-      mockRequest = {
-        body: {
-          user: { phone: '+1234567890', name: 'Test' },
-        },
-      };
-
-      (userModel.findByPhone as jest.Mock).mockResolvedValue({ id: '1', phone: '+1234567890' });
-
-      await expect(sign_up(mockRequest, mockResponse)).rejects.toThrow(
-        'User with this phone number already exists'
-      );
-    });
-
-    it('should create user and send OTP on success', async () => {
-      const userData = { phone: '+1234567890', name: 'New User' };
-      mockRequest = { body: { user: userData } };
-
-      (userModel.findByPhone as jest.Mock).mockResolvedValue(null);
-      (userModel.create as jest.Mock).mockResolvedValue({ id: 'user123', ...userData });
-      (otpModel.upsert as jest.Mock).mockResolvedValue({ otp: '123456' });
+      (userModel.createIfAbsent as jest.Mock).mockResolvedValue({
+        user: { id: userData.phone, ...userData },
+        created: true,
+      });
+      (otpModel.upsert as jest.Mock).mockResolvedValue({ id: 'otp1', otp: '123456' });
 
       await sign_up(mockRequest, mockResponse);
 
-      expect(userModel.create).toHaveBeenCalledWith(userData);
+      expect(userModel.createIfAbsent).toHaveBeenCalledWith(userData);
       expect(sendSMS).toHaveBeenCalledWith(userData.phone, expect.stringContaining('123456'));
       expect(mockResponse.status).toHaveBeenCalledWith(201);
-      expect(mockResponse.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          userId: 'user123',
-        })
-      );
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        message: 'User registered. OTP sent successfully to your phone',
+        userId: userData.phone,
+      });
+    });
+
+    it('should resend an OTP for an existing or concurrently created user without returning 409', async () => {
+      const userData = { phone: '+1234567890', name: 'Existing User' };
+      mockRequest = { body: { user: userData } };
+
+      (userModel.createIfAbsent as jest.Mock).mockResolvedValue({
+        user: { id: 'existing-id', ...userData },
+        created: false,
+      });
+      (otpModel.upsert as jest.Mock).mockResolvedValue({ id: 'otp1', otp: '654321' });
+
+      await sign_up(mockRequest, mockResponse);
+
+      expect(sendSMS).toHaveBeenCalledWith(userData.phone, expect.stringContaining('654321'));
+      expect(userModel.delete).not.toHaveBeenCalled();
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        message: 'User already registered. OTP sent successfully to your phone',
+        userId: 'existing-id',
+      });
+    });
+
+    it('should delete a newly created user if OTP generation fails', async () => {
+      const userData = { phone: '+1234567890', name: 'New User' };
+      mockRequest = { body: { user: userData } };
+
+      (userModel.createIfAbsent as jest.Mock).mockResolvedValue({
+        user: { id: userData.phone, ...userData },
+        created: true,
+      });
+      (otpModel.upsert as jest.Mock).mockResolvedValue(null);
+
+      await expect(sign_up(mockRequest, mockResponse)).rejects.toThrow('Error generating OTP');
+      expect(userModel.delete).toHaveBeenCalledWith(userData.phone, userData.phone);
+    });
+
+    it('should delete a newly created user and OTP if SMS delivery fails', async () => {
+      const userData = { phone: '+1234567890', name: 'New User' };
+      mockRequest = { body: { user: userData } };
+
+      (userModel.createIfAbsent as jest.Mock).mockResolvedValue({
+        user: { id: userData.phone, ...userData },
+        created: true,
+      });
+      (otpModel.upsert as jest.Mock).mockResolvedValue({ id: 'otp1', otp: '123456' });
+      (sendSMS as jest.Mock).mockRejectedValue(new Error('SMS failed'));
+
+      await expect(sign_up(mockRequest, mockResponse)).rejects.toThrow('SMS failed');
+      expect(otpModel.delete).toHaveBeenCalledWith('otp1', userData.phone);
+      expect(userModel.delete).toHaveBeenCalledWith(userData.phone, userData.phone);
+    });
+
+    it('should not delete an existing user when OTP generation fails', async () => {
+      const userData = { phone: '+1234567890', name: 'Existing User' };
+      mockRequest = { body: { user: userData } };
+
+      (userModel.createIfAbsent as jest.Mock).mockResolvedValue({
+        user: { id: 'existing-id', ...userData },
+        created: false,
+      });
+      (otpModel.upsert as jest.Mock).mockResolvedValue(null);
+
+      await expect(sign_up(mockRequest, mockResponse)).rejects.toThrow('Error generating OTP');
+      expect(userModel.delete).not.toHaveBeenCalled();
+    });
+
+    it('should keep the original failure when compensation cleanup fails', async () => {
+      const userData = { phone: '+1234567890', name: 'New User' };
+      mockRequest = { body: { user: userData } };
+
+      (userModel.createIfAbsent as jest.Mock).mockResolvedValue({
+        user: { id: userData.phone, ...userData },
+        created: true,
+      });
+      (otpModel.upsert as jest.Mock).mockResolvedValue(null);
+      (userModel.delete as jest.Mock).mockRejectedValue(new Error('Cleanup failed'));
+
+      await expect(sign_up(mockRequest, mockResponse)).rejects.toThrow('Error generating OTP');
     });
   });
 

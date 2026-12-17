@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import debug from 'debug';
 import { sendSMS } from 'config/twilio';
 import { generateToken, isValidPhoneNumber, MAX_ATTEMPTS, verifyToken } from 'utils/auth-helpers';
 import { SingInRequest, SingUpRequest, VerifyCodeRequest } from 'types/requests';
@@ -14,6 +15,30 @@ import type {
   TVerifySessionResponse,
 } from '@bookmarkly/shared/types';
 
+const log = debug('app:auth');
+
+const cleanupFailedSignUp = async (
+  createdUser: { id: string } | undefined,
+  otpData: { id: string } | undefined,
+  phone: string
+): Promise<void> => {
+  if (otpData?.id) {
+    try {
+      await otpModel.delete(otpData.id, phone);
+    } catch (error) {
+      log('Failed to delete OTP during sign-up compensation:', error);
+    }
+  }
+
+  if (createdUser) {
+    try {
+      await userModel.delete(createdUser.id, phone);
+    } catch (error) {
+      log('Failed to delete user during sign-up compensation:', error);
+    }
+  }
+};
+
 /**
  * Handles user sign-up requests by validating input, checking for existing users,
  * and creating a new user. Sends a One-Time Password (OTP) for verification.
@@ -21,8 +46,8 @@ import type {
  * This function performs the following steps:
  * - Validates the presence of required user details and phone number.
  * - Checks if the provided phone number conforms to the E.164 format.
- * - Verifies whether the phone number is already registered.
- * - Creates a new user record in the database if the phone number is not registered.
+ * - Creates the user atomically when the phone number is new.
+ * - Reuses the existing user and resends an OTP when the phone number is already registered.
  * - Generates a One-Time Password (OTP) with a validity of 5 minutes.
  * - Stores the OTP details in a persistent storage system.
  * - Sends the OTP to the user's phone number via SMS.
@@ -31,11 +56,11 @@ import type {
  * Errors:
  * - Throws a `400 Bad Request` error if required user details or phone number are missing.
  * - Throws a `400 Bad Request` error for invalid phone number format.
- * - Throws a `409 Conflict` error if the phone number is already registered.
+ * - Deletes a newly created user if OTP creation or SMS delivery fails, so retries are safe.
  *
  * @param {SingUpRequest} req - The HTTP request object, including user details and phone number in the request body.
  * @param {Response} res - The HTTP response object used to send back the status and response message.
- * @throws {Error} Throws appropriate HTTP errors based on validation failures or conflicts.
+ * @throws {Error} Throws appropriate HTTP errors based on validation failures.
  * @returns {Promise<void>} Resolves when the process is complete without errors or rejects otherwise.
  */
 export const sign_up = async (req: SingUpRequest, res: Response): Promise<void> => {
@@ -49,25 +74,27 @@ export const sign_up = async (req: SingUpRequest, res: Response): Promise<void> 
     throw createError(400, 'Invalid phone number format. Use E.164 format (e.g., +1234567890)');
   }
 
-  const existingUser = await userModel.findByPhone(user.phone);
+  const { user: savedUser, created } = await userModel.createIfAbsent(user);
+  let otpData: Awaited<ReturnType<typeof otpModel.upsert>> | undefined;
 
-  if (existingUser) {
-    throw createError(409, 'User with this phone number already exists');
+  try {
+    otpData = await otpModel.upsert(user.phone);
+
+    if (!otpData?.otp) {
+      throw createError(500, 'Error generating OTP');
+    }
+
+    await sendSMS(user.phone, `Your verification code is: ${otpData.otp}. Valid for 5 minutes.`);
+  } catch (error) {
+    await cleanupFailedSignUp(created ? savedUser : undefined, otpData, user.phone);
+    throw error;
   }
-
-  const savedUser = await userModel.create(user);
-
-  const otpData = await otpModel.upsert(user.phone);
-
-  if (!otpData?.otp) {
-    throw createError(500, 'Error generating OTP');
-  }
-
-  await sendSMS(user.phone, `Your verification code is: ${otpData.otp}. Valid for 5 minutes.`);
 
   const response: TSignUpResponse = {
-    message: 'User registered. OTP sent successfully to your phone',
-    userId: savedUser?.id,
+    message: created
+      ? 'User registered. OTP sent successfully to your phone'
+      : 'User already registered. OTP sent successfully to your phone',
+    userId: savedUser.id,
   };
   res.status(201).json(response);
 };

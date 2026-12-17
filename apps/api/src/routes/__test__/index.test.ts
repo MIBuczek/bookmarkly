@@ -5,6 +5,8 @@ import appRouter from '../index';
 import { global_error_handler } from 'middleware/error-handler';
 import userModel from 'models/user.model';
 import linkModel from 'models/link.model';
+import otpModel from 'models/otp.model';
+import { sendSMS } from 'config/twilio';
 import { JWT_AUDIENCE, JWT_ISSUER } from 'utils/auth-helpers';
 
 const app = express();
@@ -19,8 +21,23 @@ jest.mock('models/user.model', () => ({
   default: {
     findByPhone: jest.fn(),
     create: jest.fn(),
+    createIfAbsent: jest.fn(),
+    delete: jest.fn(),
     update_settings: jest.fn(),
   },
+}));
+
+jest.mock('models/otp.model', () => ({
+  __esModule: true,
+  default: {
+    upsert: jest.fn(),
+    delete: jest.fn(),
+    findActiveByPhone: jest.fn(),
+  },
+}));
+
+jest.mock('config/twilio', () => ({
+  sendSMS: jest.fn(),
 }));
 
 jest.mock('models/link.model', () => ({
@@ -70,6 +87,7 @@ describe('API routes', () => {
       phone,
       tokenVersion: 0,
     });
+    (sendSMS as jest.Mock).mockResolvedValue(undefined);
   });
 
   it.each(['/api', '/api/health'])('returns a health response at %s', async (path) => {
@@ -123,7 +141,22 @@ describe('API routes', () => {
       error: 'ValidationError',
       details: [{ path: 'user.id' }],
     });
-    expect(userModel.create).not.toHaveBeenCalled();
+    expect(userModel.createIfAbsent).not.toHaveBeenCalled();
+  });
+
+  it('resends an OTP for an existing phone without returning 409', async () => {
+    (userModel.createIfAbsent as jest.Mock).mockResolvedValue({
+      user: { id: 'user-1', ...user },
+      created: false,
+    });
+    (otpModel.upsert as jest.Mock).mockResolvedValue({ id: 'otp-1', otp: '123456' });
+
+    const response = await request(app).post('/api/sign-up').send({ user });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({ userId: 'user-1' });
+    expect(sendSMS).toHaveBeenCalledWith(phone, expect.stringContaining('123456'));
+    expect(userModel.delete).not.toHaveBeenCalled();
   });
 
   it('rejects invalid user settings', async () => {

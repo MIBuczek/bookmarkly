@@ -54,6 +54,8 @@ Do not change `EXPO_PUBLIC_API_URL` during this cutover. The production hostname
    az webapp config container show --name bookmarkly-service --resource-group <resource-group> -o json
    ```
 
+4. Run the duplicate-phone audit and cleanup in [phone-uniqueness-migration.md](phone-uniqueness-migration.md). Every phone must have exactly one user document before the cutover.
+
 ## Deploy
 
 The workflow is manual so a production change cannot start by accident. It validates the API, builds and pushes both images, renders the production compose file, deploys to the App Service, and runs the public smoke checks.

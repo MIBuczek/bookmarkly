@@ -106,7 +106,8 @@ router.get('/health', healthCheck);
  * @openapi
  * /api/sign-up:
  *   post:
- *     summary: Register a new user
+ *     summary: Register a new user or resend an OTP
+ *     description: Creates the user atomically when the phone is new. If the phone already exists, the profile is left unchanged and a new OTP is sent. A failed OTP or SMS step removes a newly created user so the request can be retried.
  *     tags: [Auth]
  *     requestBody:
  *       required: true
@@ -120,7 +121,7 @@ router.get('/health', healthCheck);
  *                 $ref: '#/components/schemas/SignUpUser'
  *     responses:
  *       201:
- *         description: User registered, OTP sent
+ *         description: User registered or existing user reused; OTP sent
  *         content:
  *           application/json:
  *             schema:
@@ -130,8 +131,6 @@ router.get('/health', healthCheck);
  *                 userId: { type: string }
  *       400:
  *         description: Invalid input or phone format
- *       409:
- *         description: User already exists
  */
 router.post('/sign-up', validate({ body: signUpRequestSchema }), catch_async(sign_up));
 

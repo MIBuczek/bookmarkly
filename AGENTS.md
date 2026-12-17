@@ -24,6 +24,10 @@ npm run test:coverage
 
 The API coverage gate is 95% statements, 90% branches, 95% functions, and 95% lines. The mobile/library gate is separate and uses `coverage.config.json`.
 
+## Sign-up invariants
+
+New users use their phone number as the Cosmos document `id` in the `/phone` partition. `userModel.createIfAbsent` resolves concurrent create conflicts by returning the winner. Sign-up is idempotent for an existing phone and resends an OTP instead of returning `409`. Failed OTP or SMS delivery removes the OTP and removes the user only when this request created it. Existing UUID-based users stay compatible; see `docs/phone-uniqueness-migration.md` before cleaning duplicate phones.
+
 ## API validation
 
 Write routes use the Zod schemas in `apps/api/src/utils/validation.ts` through `apps/api/src/middleware/validate.ts`. Unknown keys are stripped, server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, and `tokenVersion` are rejected, and failures return `{ error: 'ValidationError', message: 'Invalid request payload', details }`. Link updates are also validated in `link.model.ts`. Keep Swagger request schemas aligned with these runtime schemas.

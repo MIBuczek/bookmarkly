@@ -82,7 +82,7 @@ All routes are mounted under `/api`.
 | -------- | ------------------------ | ------ | -------------------------------------------------------- |
 | `GET`    | `/api`                   | No     | Health check.                                            |
 | `GET`    | `/api/health`            | No     | Health check for App Service and deployment smoke tests. |
-| `POST`   | `/api/sign-up`           | No     | Create a user and send an OTP.                           |
+| `POST`   | `/api/sign-up`           | No     | Create a user or resend an OTP for an existing phone.    |
 | `POST`   | `/api/sign-in`           | No     | Request an OTP for an existing user.                     |
 | `POST`   | `/api/verify-code`       | No     | Verify the OTP and return a JWT and user.                |
 | `GET`    | `/api/verify-session`    | Bearer | Validate the current JWT and return the user.            |
@@ -95,7 +95,10 @@ All routes are mounted under `/api`.
 
 The authenticated routes derive the user's phone from the JWT; clients do not send `userPhone` for create or update operations.
 
+New users use their phone number as the Cosmos document `id`, so a second create for the same phone fails atomically. Sign-up reads first, creates if absent, and resolves a concurrent `409` by returning the winner. It is idempotent for an existing phone: the profile is unchanged and a new OTP is sent instead of a `409`. If OTP creation or SMS delivery fails, sign-up deletes the OTP and deletes the user only when this request created it. Existing UUID-based users remain compatible. See [phone-uniqueness-migration.md](phone-uniqueness-migration.md) for the duplicate audit and cleanup procedure.
+
 JWTs carry a `version` claim that must match the current `User.tokenVersion`. Protected routes and `/api/verify-session` read the user on each request and reject stale versions, so `revokeTokens()` invalidates existing tokens immediately on their next use rather than waiting for the 24-hour expiry. This adds one Cosmos read per authenticated request. Tokens issued before the claim was introduced are rejected and require a fresh sign-in.
+
 Write endpoints validate body and path params with Zod before their controllers run. Unknown fields are stripped, client attempts to set server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, or `tokenVersion` are rejected, and validation failures return a stable `ValidationError` response with `details`. Link updates are validated again in the model. `TUpdateLink` excludes `id`, `userPhone`, `createdAt`, and `updatedAt`, and the mobile link service strips those fields before sending an update.
 
 ## Data model
@@ -104,7 +107,7 @@ Cosmos DB database: `bookmarkly-db`.
 
 | Container | Partition key | Contents                                                                                                        |
 | --------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `users`   | `/phone`      | User profile, settings, token version, timestamps.                                                              |
+| `users`   | `/phone`      | User profile, settings, token version, timestamps. New documents use the phone as their `id`.                   |
 | `otps`    | `/phone`      | HMAC-SHA256 OTP hash, expiry, used flag, attempt count. TTL is set to one hour in the infrastructure templates. |
 | `links`   | `/userPhone`  | URL, title, description, image, logo, author, source, tags, read state, comments, timestamps.                   |
 
@@ -167,7 +170,7 @@ docker compose -f apps/api/docker-compose.yml config
 | Build                 | `npm run api:build`                                    | TypeScript build plus Swagger generation.                                                                          |
 | Docker                | `docker compose -f apps/api/docker-compose.yml config` | Compose validation.                                                                                                |
 
-Current baseline: the mobile/library suite has 284 tests across 7 projects; the API has 198 tests across 18 suites with 99.3% statement, 95.29% branch, 100% function, and 99.25% line coverage. The pre-push hook runs the affected gate.
+Current baseline: the mobile/library suite has 284 tests across 7 projects; the API has 208 tests across 18 suites with 98.84% statement, 94.59% branch, 100% function, and 98.94% line coverage. The pre-push hook runs the affected gate.
 
 ## CI/CD
 
@@ -286,5 +289,6 @@ Issue #47 remains open until the deployment, smoke tests, and archival are compl
 - [Azure infrastructure proposal](azure-infrastructure-proposal.md) — target design, identity, networking, cost, and decisions.
 - [Production cutover](production-cutover.md) — deploy, smoke, rollback, and archive procedure.
 - [Nx migration baseline](nx-migration-baseline.md) — Phase 0 baseline and CI timing.
+- [Phone uniqueness migration](phone-uniqueness-migration.md) — duplicate-phone audit, cleanup, and sign-up verification.
 - [Infrastructure provisioning](../infra/azure/README.md) — Bicep and CLI usage.
 - [Infrastructure graphic](diagrams/azure-infrastructure.svg) — standalone SVG.

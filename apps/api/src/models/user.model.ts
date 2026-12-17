@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto';
 import { Container, Resource } from '@azure/cosmos';
 import { usersContainer } from 'config/cosmo';
 import type { TAddUser, TUser, TUserSettings } from '@bookmarkly/shared/types';
@@ -129,6 +128,13 @@ export type IUser = TUser;
  */
 export type ISingUpUser = TAddUser;
 
+const isCosmosConflict = (error: unknown): boolean => {
+  if (typeof error !== 'object' || error === null) return false;
+
+  const candidate = error as { code?: unknown; statusCode?: unknown };
+  return candidate.code === 409 || candidate.code === 'Conflict' || candidate.statusCode === 409;
+};
+
 const validateUser = (data: Partial<IUser>) => {
   const errors: string[] = [];
 
@@ -156,8 +162,8 @@ class UserModel {
     validateUser(userData);
 
     const newUser: IUser = {
-      id: randomUUID(),
       ...userData,
+      id: userData.phone,
       tokenVersion: 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -165,6 +171,43 @@ class UserModel {
 
     const { resource } = await this.container.items.create(newUser);
     return resource;
+  }
+
+  /**
+   * Creates a user unless the phone already has one.
+   *
+   * The document ID is the phone number, so Cosmos DB's atomic create rejects a
+   * concurrent duplicate with 409. The conflict is resolved by reading the winner.
+   *
+   * @param {ISingUpUser} userData
+   * @returns {Promise<{ user: IUser; created: boolean }>}
+   */
+  async createIfAbsent(userData: ISingUpUser): Promise<{ user: IUser; created: boolean }> {
+    const existing = await this.findByPhone(userData.phone);
+
+    if (existing) {
+      return { user: existing, created: false };
+    }
+
+    try {
+      const created = await this.create(userData);
+
+      if (!created) {
+        throw new Error('Failed to create user');
+      }
+
+      return { user: created, created: true };
+    } catch (error) {
+      if (isCosmosConflict(error)) {
+        const concurrent = await this.findByPhone(userData.phone);
+
+        if (concurrent) {
+          return { user: concurrent, created: false };
+        }
+      }
+
+      throw error;
+    }
   }
 
   /**
@@ -204,6 +247,16 @@ class UserModel {
     const { resource } = await this.container.item(id, phone).replace(existingUser);
 
     return resource;
+  }
+
+  /**
+   * Deletes a user document.
+   *
+   * @param {string} id
+   * @param {string} phone
+   */
+  async delete(id: string, phone: string): Promise<void> {
+    await this.container.item(id, phone).delete();
   }
 
   /**
