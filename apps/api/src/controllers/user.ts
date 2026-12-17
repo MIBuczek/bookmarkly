@@ -23,7 +23,7 @@ export const user_settings = async (req: UpdateUserSettingsRequest, res: Respons
   }
 
   if (!settings) {
-    throw createError(404, 'Settings is required');
+    throw createError(400, 'Settings is required');
   }
 
   const user = await userModel.findByPhone(phone);

@@ -187,7 +187,7 @@ describe('Links Controller', () => {
       });
     });
 
-    it('should throw 404 if link data is missing', async () => {
+    it('should throw 400 if link data is missing', async () => {
       mockRequest = { jwt_encoded: { phone: '+1' }, body: {} };
       await expect(create_link(mockRequest, mockResponse)).rejects.toThrow('Link is required');
     });
@@ -210,7 +210,7 @@ describe('Links Controller', () => {
       await expect(update_link(mockRequest, mockResponse)).rejects.toThrow('ID is required');
     });
 
-    it('should throw 404 if link data is missing', async () => {
+    it('should throw 400 if link data is missing', async () => {
       mockRequest = {
         jwt_encoded: { phone: '+1234567890' },
         params: { id: 'link123' },

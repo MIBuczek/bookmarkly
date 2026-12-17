@@ -10,6 +10,17 @@ import {
   update_link,
 } from 'controllers/links';
 import { catch_async } from 'middleware/error-handler';
+import { validate } from 'middleware/validate';
+import {
+  createLinkRequestSchema,
+  linkIdParamSchema,
+  metadataRequestSchema,
+  signInRequestSchema,
+  signUpRequestSchema,
+  updateLinkRequestSchema,
+  userSettingsRequestSchema,
+  verifyCodeRequestSchema,
+} from 'utils/validation';
 
 /**
  * @openapi
@@ -39,6 +50,28 @@ import { catch_async } from 'middleware/error-handler';
  *           type: integer
  *           format: int64
  *           description: Unix expiry timestamp, 24 hours after issue.
+ *     ValidationError:
+ *       type: object
+ *       required: [error, message, details]
+ *       properties:
+ *         error:
+ *           type: string
+ *           example: ValidationError
+ *         message:
+ *           type: string
+ *           example: Invalid request payload
+ *         details:
+ *           type: array
+ *           items:
+ *             type: object
+ *             required: [path, message]
+ *             properties:
+ *               path:
+ *                 type: string
+ *                 example: link.url
+ *               message:
+ *                 type: string
+ *                 example: A valid URL address is required
  */
 
 const router = Router();
@@ -100,7 +133,7 @@ router.get('/health', healthCheck);
  *       409:
  *         description: User already exists
  */
-router.post('/sign-up', catch_async(sign_up));
+router.post('/sign-up', validate({ body: signUpRequestSchema }), catch_async(sign_up));
 
 /**
  * @openapi
@@ -130,7 +163,7 @@ router.post('/sign-up', catch_async(sign_up));
  *       401:
  *         description: Invalid phone number (user not found)
  */
-router.post('/sign-in', catch_async(sing_in));
+router.post('/sign-in', validate({ body: signInRequestSchema }), catch_async(sing_in));
 
 /**
  * @openapi
@@ -160,7 +193,7 @@ router.post('/sign-in', catch_async(sing_in));
  *                 token: { type: string }
  *                 user: { $ref: '#/components/schemas/User' }
  */
-router.post('/verify-code', catch_async(verify_code));
+router.post('/verify-code', validate({ body: verifyCodeRequestSchema }), catch_async(verify_code));
 
 /**
  * @openapi
@@ -209,7 +242,7 @@ router.get('/verify-session', catch_async(verify_session));
  *           schema:
  *             type: object
  *             properties:
- *               settings: { $ref: '#/components/schemas/UserSettings' }
+ *               settings: { $ref: '#/components/schemas/UserSettingsUpdate' }
  *     responses:
  *       200:
  *         description: Settings updated successfully
@@ -220,8 +253,15 @@ router.get('/verify-session', catch_async(verify_session));
  *               properties:
  *                 message: { type: string }
  *                 settings: { $ref: '#/components/schemas/UserSettings' }
+ *       400:
+ *         description: Validation error
  */
-router.patch('/user-settings', verify_jwt, catch_async(user_settings));
+router.patch(
+  '/user-settings',
+  verify_jwt,
+  validate({ body: userSettingsRequestSchema }),
+  catch_async(user_settings)
+);
 
 /**
  * @openapi
@@ -259,7 +299,12 @@ router.patch('/user-settings', verify_jwt, catch_async(user_settings));
  *       504:
  *         description: Upstream metadata fetch timed out
  */
-router.post('/generate-metadata', verify_jwt, catch_async(metadata_generator));
+router.post(
+  '/generate-metadata',
+  verify_jwt,
+  validate({ body: metadataRequestSchema }),
+  catch_async(metadata_generator)
+);
 
 /**
  * @openapi
@@ -337,10 +382,15 @@ router.get('/links', verify_jwt, catch_async(get_links));
  *                 data: { $ref: '#/components/schemas/Link' }
  *       401:
  *         description: Unauthorized - Valid JWT required
- *       404:
- *         description: Link data missing in request body
+ *       400:
+ *         description: Validation error
  */
-router.post('/links', verify_jwt, catch_async(create_link));
+router.post(
+  '/links',
+  verify_jwt,
+  validate({ body: createLinkRequestSchema }),
+  catch_async(create_link)
+);
 
 /**
  * @openapi
@@ -373,6 +423,8 @@ router.post('/links', verify_jwt, catch_async(create_link));
  *               properties:
  *                 message: { type: string }
  *                 data: { $ref: '#/components/schemas/Link' }
+ *       400:
+ *         description: Validation error
  *   delete:
  *     summary: Delete a link
  *     tags: [Links]
@@ -387,7 +439,12 @@ router.post('/links', verify_jwt, catch_async(create_link));
  *       200:
  *         description: Link deleted
  */
-router.patch('/links/:id', verify_jwt, catch_async(update_link));
+router.patch(
+  '/links/:id',
+  verify_jwt,
+  validate({ body: updateLinkRequestSchema, params: linkIdParamSchema }),
+  catch_async(update_link)
+);
 
 /**
  * @openapi
@@ -420,6 +477,11 @@ router.patch('/links/:id', verify_jwt, catch_async(update_link));
  *       401:
  *         description: Unauthorized - Valid JWT required
  */
-router.delete('/links/:id', verify_jwt, catch_async(delete_link));
+router.delete(
+  '/links/:id',
+  verify_jwt,
+  validate({ params: linkIdParamSchema }),
+  catch_async(delete_link)
+);
 
 export default router;

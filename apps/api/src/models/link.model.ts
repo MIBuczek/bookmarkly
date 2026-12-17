@@ -2,6 +2,7 @@ import { Container, Resource } from '@azure/cosmos';
 import isURL from 'validator/lib/isURL';
 import { linksContainer } from 'config/cosmo';
 import type { TLink, TNewLink, TUpdateLink } from '@bookmarkly/shared/types';
+import { linkUpdateSchema, toValidationDetails, ValidationError } from 'utils/validation';
 
 /**
  * @swagger
@@ -207,6 +208,12 @@ class LinkModel {
     userPhone: string,
     updateData: TUpdateLink
   ): Promise<(ILink & Resource) | undefined> {
+    const parsed = linkUpdateSchema.safeParse(updateData);
+
+    if (!parsed.success) {
+      throw new ValidationError(toValidationDetails(parsed.error, 'link'));
+    }
+
     const { resource: existingItem } = await this.container.item(id, userPhone).read<ILink>();
 
     if (!existingItem) {
@@ -215,7 +222,7 @@ class LinkModel {
 
     const updatedItem: ILink = {
       ...existingItem,
-      ...updateData,
+      ...parsed.data,
       id: existingItem.id,
       userPhone: existingItem.userPhone,
     };

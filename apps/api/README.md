@@ -20,6 +20,9 @@ Request and response contracts live in `libs/shared/types` and are imported by b
 `UserSettings.notification` is the Expo permission status string (`granted`, `denied`, or `undetermined`), not a boolean. The API model and Swagger schema use the same value, so the mobile sign-up payload round-trips without conversion.
 
 `TCreateLink` contains the client-supplied link fields. `userPhone`, `id`, and `createdAt` are server-owned and are not part of the create payload.
+`TCreateLink` contains the client-supplied link fields. `userPhone`, `id`, `createdAt`, and `updatedAt` are server-owned and are not part of create or update payloads. `TUpdateLink` therefore excludes all four fields; the mobile link service strips them before sending a partial update.
+
+Write endpoints validate their body and path params with Zod before the controller runs. Unknown keys are stripped, server-owned keys are rejected, and failures return HTTP 400 with `{ "error": "ValidationError", "message": "Invalid request payload", "details": [{ "path": "...", "message": "..." }] }`. Link updates are validated again in the model as a final defence. The Swagger request schemas and the runtime schemas cover the same fields.
 
 `POST /api/generate-metadata` only fetches public HTTP and HTTPS URLs on default ports. It rejects credentials, localhost, private/link-local/metadata addresses, and caps redirects, fetch time, and response size to limit SSRF and resource-exhaustion risk.
 

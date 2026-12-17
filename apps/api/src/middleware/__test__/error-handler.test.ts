@@ -1,6 +1,7 @@
 import { catch_async, global_error_handler } from '../error-handler';
 import { NextFunction, Request, Response } from 'express';
 import createError from 'http-errors';
+import { ValidationError } from 'utils/validation';
 
 describe('Error Handler Middleware', () => {
   let mockRequest: Partial<Request>;
@@ -26,6 +27,19 @@ describe('Error Handler Middleware', () => {
       expect(mockResponse.json).toHaveBeenCalledWith({
         error: 'NotFoundError',
         message: 'User not found',
+      });
+    });
+
+    it('should return the stable validation error shape', () => {
+      const error = new ValidationError([{ path: 'link.url', message: 'Invalid URL' }]);
+
+      global_error_handler(error, mockRequest as Request, mockResponse as Response, nextFunction);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        error: 'ValidationError',
+        message: 'Invalid request payload',
+        details: [{ path: 'link.url', message: 'Invalid URL' }],
       });
     });
 

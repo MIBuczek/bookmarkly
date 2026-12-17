@@ -27,6 +27,33 @@ import type { TAddUser, TUser, TUserSettings } from '@bookmarkly/shared/types';
  *         language:
  *           type: string
  *           description: User's preferred language code (e.g., en, es, fr)
+ *       required:
+ *         - avatar
+ *         - fontSize
+ *         - notification
+ *         - appearance
+ *         - language
+ */
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     UserSettingsUpdate:
+ *       type: object
+ *       properties:
+ *         avatar:
+ *           type: string
+ *         fontSize:
+ *           type: integer
+ *         notification:
+ *           type: string
+ *           enum: [granted, denied, undetermined]
+ *         appearance:
+ *           type: string
+ *           enum: [light, dark, system]
+ *         language:
+ *           type: string
  */
 export type IUserSettings = TUserSettings;
 
@@ -58,6 +85,7 @@ export type IUserSettings = TUserSettings;
  *           description: User's email address
  *         name:
  *           type: string
+ *           maxLength: 50
  *           description: User's full name
  *         settings:
  *           $ref: '#/components/schemas/UserSettings'
@@ -94,6 +122,7 @@ export type IUser = TUser;
  *           description: User's email address
  *         name:
  *           type: string
+ *           maxLength: 50
  *           description: User's full name
  *         settings:
  *           $ref: '#/components/schemas/UserSettings'

@@ -23,7 +23,7 @@ describe('User Controller', () => {
       await expect(user_settings(mockRequest, mockResponse)).rejects.toThrow('Unauthorized');
     });
 
-    it('should throw 404 if settings are missing from body', async () => {
+    it('should throw 400 if settings are missing from body', async () => {
       mockRequest = { jwt_encoded: { phone: '+1234567890' }, body: {} };
       await expect(user_settings(mockRequest, mockResponse)).rejects.toThrow(
         'Settings is required'

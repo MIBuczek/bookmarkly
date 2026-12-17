@@ -17,7 +17,7 @@ export type TLink = {
 export type TCreateLink = Pick<TLink, 'url' | 'title' | 'description' | 'author' | 'image' | 'tags'> &
   Partial<Pick<TLink, 'logo' | 'source' | 'read' | 'comments'>>;
 
-export type TUpdateLink = Partial<Omit<TLink, 'userPhone' | 'createdAt'>>;
+export type TUpdateLink = Partial<Omit<TLink, 'id' | 'userPhone' | 'createdAt' | 'updatedAt'>>;
 
 export type TNewLink = TCreateLink & Pick<TLink, 'userPhone'>;
 

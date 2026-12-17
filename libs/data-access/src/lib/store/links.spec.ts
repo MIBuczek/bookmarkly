@@ -72,7 +72,7 @@ describe('linksSlice', () => {
       initialState,
       linksSlice.actions.setLinks({ links: linksMock, count: linksMock.length }),
     );
-    const state = linksSlice.reducer(withLinks, linksSlice.actions.updateLink({ link: { title: 'No id' } }));
+    const state = linksSlice.reducer(withLinks, linksSlice.actions.updateLink({ link: { title: 'No id' } as any }));
 
     expect(state.links).toEqual(withLinks.links);
     expect(state.total).toBe(withLinks.total);

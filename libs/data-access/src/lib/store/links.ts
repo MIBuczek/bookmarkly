@@ -1,6 +1,8 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { TLink, TUpdateLink } from '@bookmarkly/shared/types';
 
+type TLinkUpdate = TUpdateLink & Pick<TLink, 'id'>;
+
 type LinksState = {
   links: TLink[];
   total: number;
@@ -23,7 +25,7 @@ export const linksSlice = createSlice({
       state.links.push(action.payload.link);
       state.total++;
     },
-    updateLink: (state, action: PayloadAction<{ link: TUpdateLink }>) => {
+    updateLink: (state, action: PayloadAction<{ link: TLinkUpdate }>) => {
       const { id } = action.payload.link;
       if (!id) return;
       state.links = [...state.links].map((link) => {

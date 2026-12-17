@@ -75,6 +75,19 @@ describe('linkServices', () => {
     expect(mockedPatch).toHaveBeenCalledWith(`${API_URLS.LINKS_URL}/${linksMock[0].id}`, { link: update });
   });
 
+  it('strips server-owned fields from update payloads', async () => {
+    const fullLink = linksMock[0];
+    mockedPatch.mockResolvedValue({ data: { message: 'ok', data: fullLink } });
+
+    await linkServices.updateLink(fullLink.id, { ...fullLink, title: 'Updated title' });
+
+    const payload = mockedPatch.mock.calls[0][1].link;
+    expect(payload).toMatchObject({ title: 'Updated title', url: fullLink.url });
+    expect(payload).not.toHaveProperty('id');
+    expect(payload).not.toHaveProperty('userPhone');
+    expect(payload).not.toHaveProperty('createdAt');
+  });
+
   it('deletes a link', async () => {
     mockedDelete.mockResolvedValue({});
 
