@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import debug from 'debug';
 import { sendSMS } from 'config/twilio';
+import { enforceOtpSendLimit } from 'middleware/otp-rate-limit';
 import { generateToken, isValidPhoneNumber, MAX_ATTEMPTS, verifyToken } from 'utils/auth-helpers';
 import { SingInRequest, SingUpRequest, VerifyCodeRequest } from 'types/requests';
 import createError from 'http-errors';
@@ -91,9 +92,7 @@ export const sign_up = async (req: SingUpRequest, res: Response): Promise<void> 
   }
 
   const response: TSignUpResponse = {
-    message: created
-      ? 'User registered. OTP sent successfully to your phone'
-      : 'User already registered. OTP sent successfully to your phone',
+    message: 'Registration request accepted. OTP sent successfully to your phone',
     userId: savedUser.id,
   };
   res.status(201).json(response);
@@ -103,15 +102,14 @@ export const sign_up = async (req: SingUpRequest, res: Response): Promise<void> 
  * Handles the sign-in process by generating and sending a one-time password (OTP) to the user's phone number.
  *
  * This function validates the provided phone number, ensuring it meets the standard E.164 format. If the phone
- * number is invalid or missing, an error is thrown. If the phone number matches an existing user, an authorization
- * error is thrown. Upon successful validation, an OTP is generated, stored securely, and sent to the user via SMS.
- * The OTP remains valid for 5 minutes.
+ * number is invalid or missing, an error is thrown. When the phone belongs to a user, an OTP is generated, stored
+ * securely, and sent via SMS. Unknown phones receive the same response without an SMS, which prevents account
+ * enumeration. The OTP remains valid for 5 minutes.
  *
  * @param {Request} req - The Express request object containing the user's phone number in the body.
  * @param {Response} res - The Express response object used to send a success message and the phone number for verification.
  * @throws {createError} 400 - If the phone number is missing or is in an invalid format.
- * @throws {createError} 401 - If the phone number matches an existing user, unauthorized access is reported.
- * @returns {Promise<void>} - A promise resolving to a response with a success message and phone number.
+ * @returns {Promise<void>} - A promise resolving to a generic response with the phone number.
  */
 export const sing_in = async (req: SingInRequest, res: Response): Promise<void> => {
   const { phone } = req.body;
@@ -126,20 +124,22 @@ export const sing_in = async (req: SingInRequest, res: Response): Promise<void> 
 
   const user = await userModel.findByPhone(phone);
 
-  if (!user) {
-    throw createError(401, 'Invalid phone number');
+  if (user) {
+    if (!enforceOtpSendLimit(req, res)) return;
+
+    const otpData = await otpModel.upsert(user.phone);
+
+    if (!otpData?.otp) {
+      throw createError(500, 'Error generating OTP');
+    }
+
+    await sendSMS(phone, `Your verification code is: ${otpData.otp}. Valid for 5 minutes.`);
+  } else {
+    log('Sign-in requested for a phone without a user');
   }
-
-  const otpData = await otpModel.upsert(user.phone);
-
-  if (!otpData?.otp) {
-    throw createError(500, 'Error generating OTP');
-  }
-
-  await sendSMS(phone, `Your verification code is: ${otpData.otp}. Valid for 5 minutes.`);
 
   const response: TSignInResponse = {
-    message: 'Code was sent successfully to your phone',
+    message: 'If this phone number is registered, a verification code has been sent.',
     phone,
   };
   res.status(200).json(response);

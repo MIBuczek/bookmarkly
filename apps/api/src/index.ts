@@ -22,6 +22,14 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 const port = process.env.PORT ?? 3000;
+const trustProxy = process.env.TRUST_PROXY;
+
+if (trustProxy === 'false') {
+  app.set('trust proxy', false);
+} else {
+  const hops = Number(trustProxy ?? 1);
+  app.set('trust proxy', Number.isFinite(hops) ? hops : 1);
+}
 
 /* Swagger Documentation */
 let swaggerSpec;

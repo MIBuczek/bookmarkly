@@ -8,6 +8,7 @@ import linkModel from 'models/link.model';
 import otpModel from 'models/otp.model';
 import { sendSMS } from 'config/twilio';
 import { JWT_AUDIENCE, JWT_ISSUER } from 'utils/auth-helpers';
+import { resetRateLimits } from 'middleware/rate-limit';
 
 const app = express();
 app.use(express.json());
@@ -82,6 +83,7 @@ const tokenFor = (version = 0) =>
 describe('API routes', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetRateLimits();
     (userModel.findByPhone as jest.Mock).mockResolvedValue({
       id: 'user-1',
       phone,
@@ -142,6 +144,129 @@ describe('API routes', () => {
       details: [{ path: 'user.id' }],
     });
     expect(userModel.createIfAbsent).not.toHaveBeenCalled();
+  });
+
+  it('returns the same sign-in response for unknown phones', async () => {
+    (userModel.findByPhone as jest.Mock).mockResolvedValue(null);
+
+    const response = await request(app).post('/api/sign-in').send({ phone });
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toContain('If this phone number is registered');
+    expect(otpModel.upsert).not.toHaveBeenCalled();
+    expect(sendSMS).not.toHaveBeenCalled();
+  });
+
+  it('does not consume OTP quotas for unknown sign-in phones', async () => {
+    (userModel.findByPhone as jest.Mock).mockResolvedValue(null);
+
+    for (let i = 0; i < 5; i += 1) {
+      const response = await request(app).post('/api/sign-in').send({ phone });
+      expect(response.status).toBe(200);
+    }
+
+    (userModel.createIfAbsent as jest.Mock).mockResolvedValue({
+      user: { id: 'user-1', ...user },
+      created: false,
+    });
+    (otpModel.upsert as jest.Mock).mockResolvedValue({ id: 'otp-1', otp: '123456' });
+
+    const signUp = await request(app).post('/api/sign-up').send({ user });
+    expect(signUp.status).toBe(201);
+  });
+
+  it('returns 429 with Retry-After when OTP sends are inside the cooldown', async () => {
+    (userModel.createIfAbsent as jest.Mock).mockResolvedValue({
+      user: { id: 'user-1', ...user },
+      created: false,
+    });
+    (otpModel.upsert as jest.Mock).mockResolvedValue({ id: 'otp-1', otp: '123456' });
+
+    const first = await request(app).post('/api/sign-up').send({ user });
+    const second = await request(app).post('/api/sign-in').send({ phone });
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(429);
+    expect(second.headers['retry-after']).toBeDefined();
+    expect(second.body).toMatchObject({ error: 'TooManyRequests' });
+  });
+
+  it('enforces the per-phone daily OTP cap', async () => {
+    const now = Date.now();
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(now);
+
+    try {
+      (userModel.createIfAbsent as jest.Mock).mockResolvedValue({
+        user: { id: 'user-1', ...user },
+        created: false,
+      });
+      (otpModel.upsert as jest.Mock).mockResolvedValue({ id: 'otp-1', otp: '123456' });
+
+      for (let i = 0; i < 5; i += 1) {
+        nowSpy.mockReturnValue(now + i * 61_000);
+        const response =
+          i % 2 === 0
+            ? await request(app).post('/api/sign-up').send({ user })
+            : await request(app).post('/api/sign-in').send({ phone });
+        expect(response.status).toBe(i % 2 === 0 ? 201 : 200);
+      }
+
+      nowSpy.mockReturnValue(now + 5 * 61_000);
+      const limited = await request(app).post('/api/sign-in').send({ phone });
+
+      expect(limited.status).toBe(429);
+      expect(limited.body.message).toContain('Daily');
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('returns 429 after repeated failed verification attempts for a phone', async () => {
+    (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue(undefined);
+
+    for (let i = 0; i < 10; i += 1) {
+      const response = await request(app).post('/api/verify-code').send({ phone, otp: '123456' });
+      expect(response.status).toBe(401);
+    }
+
+    const limited = await request(app).post('/api/verify-code').send({ phone, otp: '123456' });
+
+    expect(limited.status).toBe(429);
+    expect(limited.headers['retry-after']).toBeDefined();
+  });
+
+  it('returns 429 after too many failed verification attempts from one IP', async () => {
+    (otpModel.findActiveByPhone as jest.Mock).mockResolvedValue(undefined);
+
+    for (let i = 0; i < 30; i += 1) {
+      const response = await request(app)
+        .post('/api/verify-code')
+        .send({ phone: `+1555001${String(i).padStart(4, '0')}`, otp: '123456' });
+      expect(response.status).toBe(401);
+    }
+
+    const limited = await request(app)
+      .post('/api/verify-code')
+      .send({ phone: '+15550010030', otp: '123456' });
+
+    expect(limited.status).toBe(429);
+    expect(limited.headers['retry-after']).toBeDefined();
+  });
+
+  it('returns 429 after too many authentication requests from one IP', async () => {
+    (userModel.findByPhone as jest.Mock).mockResolvedValue(null);
+
+    for (let i = 0; i < 20; i += 1) {
+      const response = await request(app)
+        .post('/api/sign-in')
+        .send({ phone: `+1555000${String(i).padStart(4, '0')}` });
+      expect(response.status).toBe(200);
+    }
+
+    const limited = await request(app).post('/api/sign-in').send({ phone: '+15550000020' });
+
+    expect(limited.status).toBe(429);
+    expect(limited.headers['retry-after']).toBeDefined();
   });
 
   it('resends an OTP for an existing phone without returning 409', async () => {

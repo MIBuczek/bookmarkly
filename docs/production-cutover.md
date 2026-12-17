@@ -56,6 +56,28 @@ Do not change `EXPO_PUBLIC_API_URL` during this cutover. The production hostname
 
 4. Run the duplicate-phone audit and cleanup in [phone-uniqueness-migration.md](phone-uniqueness-migration.md). Every phone must have exactly one user document before the cutover.
 
+## Rate limits
+
+The API ships with in-memory rate limits for auth and metadata. Defaults are documented in `apps/api/.env.example` and can be overridden with App Service settings:
+
+| Setting                         | Default  | Scope                                             |
+| ------------------------------- | -------- | ------------------------------------------------- |
+| `AUTH_RATE_LIMIT_WINDOW_MS`     | 900000   | Window for sign-up and sign-in per IP.            |
+| `AUTH_RATE_LIMIT_MAX`           | 20       | Sign-up plus sign-in requests per IP and window.  |
+| `OTP_SEND_COOLDOWN_MS`          | 60000    | Minimum delay between OTP sends for one phone.    |
+| `OTP_DAILY_LIMIT`               | 5        | OTP sends per phone and daily window.             |
+| `OTP_DAILY_WINDOW_MS`           | 86400000 | Daily OTP window.                                 |
+| `VERIFY_CODE_PHONE_WINDOW_MS`   | 900000   | Window for failed verify-code attempts per phone. |
+| `VERIFY_CODE_PHONE_MAX`         | 10       | Failed verify-code attempts per phone and window. |
+| `VERIFY_CODE_IP_MAX`            | 30       | Failed verify-code attempts per IP and window.    |
+| `METADATA_RATE_LIMIT_WINDOW_MS` | 60000    | Metadata request window per IP.                   |
+| `METADATA_RATE_LIMIT_MAX`       | 30       | Metadata requests per IP and window.              |
+| `TRUST_PROXY`                   | 1        | Trusted proxy hops; `false` disables proxy trust. |
+
+The OTP cooldown and daily cap apply only when an OTP is actually sent. The limits are per API process. The current App Service plan runs one instance, so the in-memory store is sufficient. If the app scales out, move the limiter to a shared store such as Redis before increasing instance count.
+
+After deployment, confirm a limited endpoint returns `429` and a `Retry-After` header. Use verify-code with a dedicated test phone rather than exhausting production SMS. Check the App Service logs for `app:rate-limit` hits.
+
 ## Deploy
 
 The workflow is manual so a production change cannot start by accident. It validates the API, builds and pushes both images, renders the production compose file, deploys to the App Service, and runs the public smoke checks.

@@ -10,7 +10,10 @@ import {
   update_link,
 } from 'controllers/links';
 import { catch_async } from 'middleware/error-handler';
+import { createRateLimiter, ipKeyGenerator, phoneKeyGenerator } from 'middleware/rate-limit';
+import { otpSendLimiters } from 'middleware/otp-rate-limit';
 import { validate } from 'middleware/validate';
+import { rateLimitConfig } from 'config/rate-limit';
 import {
   createLinkRequestSchema,
   linkIdParamSchema,
@@ -76,6 +79,40 @@ import {
 
 const router = Router();
 
+const authIpLimiter = createRateLimiter({
+  name: 'auth-ip',
+  windowMs: rateLimitConfig.authWindowMs,
+  limit: rateLimitConfig.authMax,
+  keyGenerator: ipKeyGenerator,
+  message: 'Too many authentication requests. Please try again later.',
+});
+
+const verifyCodeIpLimiter = createRateLimiter({
+  name: 'verify-code-ip',
+  windowMs: rateLimitConfig.verifyPhoneWindowMs,
+  limit: rateLimitConfig.verifyIpMax,
+  keyGenerator: ipKeyGenerator,
+  message: 'Too many verification attempts. Please try again later.',
+  skipSuccessfulRequests: true,
+});
+
+const verifyCodePhoneLimiter = createRateLimiter({
+  name: 'verify-code-phone',
+  windowMs: rateLimitConfig.verifyPhoneWindowMs,
+  limit: rateLimitConfig.verifyPhoneMax,
+  keyGenerator: phoneKeyGenerator,
+  message: 'Too many verification attempts. Please try again later.',
+  skipSuccessfulRequests: true,
+});
+
+const metadataIpLimiter = createRateLimiter({
+  name: 'metadata-ip',
+  windowMs: rateLimitConfig.metadataWindowMs,
+  limit: rateLimitConfig.metadataMax,
+  keyGenerator: ipKeyGenerator,
+  message: 'Too many metadata requests. Please try again later.',
+});
+
 const healthCheck = (_req: unknown, res: Response) => res.status(200).json({ status: 'ok' });
 
 /**
@@ -131,14 +168,27 @@ router.get('/health', healthCheck);
  *                 userId: { type: string }
  *       400:
  *         description: Invalid input or phone format
+ *       429:
+ *         description: Too many requests
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying.
+ *             schema: { type: integer }
  */
-router.post('/sign-up', validate({ body: signUpRequestSchema }), catch_async(sign_up));
+router.post(
+  '/sign-up',
+  authIpLimiter,
+  validate({ body: signUpRequestSchema }),
+  ...otpSendLimiters,
+  catch_async(sign_up)
+);
 
 /**
  * @openapi
  * /api/sign-in:
  *   post:
  *     summary: Request an OTP for sign-in
+ *     description: Returns the same response whether or not the phone exists. An OTP is sent only when the phone belongs to a user, which prevents account enumeration.
  *     tags: [Auth]
  *     requestBody:
  *       required: true
@@ -151,7 +201,7 @@ router.post('/sign-up', validate({ body: signUpRequestSchema }), catch_async(sig
  *               phone: { type: string, example: "+1234567890" }
  *     responses:
  *       200:
- *         description: OTP sent successfully
+ *         description: Request accepted; an OTP is sent when the phone belongs to a user
  *         content:
  *           application/json:
  *             schema:
@@ -159,10 +209,19 @@ router.post('/sign-up', validate({ body: signUpRequestSchema }), catch_async(sig
  *               properties:
  *                 message: { type: string }
  *                 phone: { type: string }
- *       401:
- *         description: Invalid phone number (user not found)
+ *       429:
+ *         description: Too many requests
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying.
+ *             schema: { type: integer }
  */
-router.post('/sign-in', validate({ body: signInRequestSchema }), catch_async(sing_in));
+router.post(
+  '/sign-in',
+  authIpLimiter,
+  validate({ body: signInRequestSchema }),
+  catch_async(sing_in)
+);
 
 /**
  * @openapi
@@ -191,8 +250,20 @@ router.post('/sign-in', validate({ body: signInRequestSchema }), catch_async(sin
  *                 message: { type: string }
  *                 token: { type: string }
  *                 user: { $ref: '#/components/schemas/User' }
+ *       429:
+ *         description: Too many requests
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying.
+ *             schema: { type: integer }
  */
-router.post('/verify-code', validate({ body: verifyCodeRequestSchema }), catch_async(verify_code));
+router.post(
+  '/verify-code',
+  verifyCodeIpLimiter,
+  validate({ body: verifyCodeRequestSchema }),
+  verifyCodePhoneLimiter,
+  catch_async(verify_code)
+);
 
 /**
  * @openapi
@@ -297,9 +368,16 @@ router.patch(
  *         description: Upstream metadata fetch failed or redirected too many times
  *       504:
  *         description: Upstream metadata fetch timed out
+ *       429:
+ *         description: Too many requests
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying.
+ *             schema: { type: integer }
  */
 router.post(
   '/generate-metadata',
+  metadataIpLimiter,
   verify_jwt,
   validate({ body: metadataRequestSchema }),
   catch_async(metadata_generator)
