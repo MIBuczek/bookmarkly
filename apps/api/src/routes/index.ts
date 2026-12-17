@@ -11,6 +11,36 @@ import {
 } from 'controllers/links';
 import { catch_async } from 'middleware/error-handler';
 
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     JWTClaims:
+ *       type: object
+ *       required: [userId, phone, version, iss, aud, exp]
+ *       properties:
+ *         userId:
+ *           type: string
+ *           format: uuid
+ *         phone:
+ *           type: string
+ *           example: "+1234567890"
+ *         version:
+ *           type: integer
+ *           description: Must match User.tokenVersion. Incrementing it revokes older tokens.
+ *           example: 0
+ *         iss:
+ *           type: string
+ *           example: bookmarkly-api
+ *         aud:
+ *           type: string
+ *           example: bookmarkly-app
+ *         exp:
+ *           type: integer
+ *           format: int64
+ *           description: Unix expiry timestamp, 24 hours after issue.
+ */
+
 const router = Router();
 
 const healthCheck = (_req: unknown, res: Response) => res.status(200).json({ status: 'ok' });
@@ -137,7 +167,7 @@ router.post('/verify-code', catch_async(verify_code));
  * /api/verify-session:
  *   get:
  *     summary: Verify the current user session
- *     description: Checks if the provided JWT token in the Authorization header is valid and hasn't expired.
+ *     description: Checks the JWT signature, issuer, audience, expiry, and token version. Returns valid false when the token is expired or revoked.
  *     tags: [Auth]
  *     security:
  *       - bearerAuth: []
@@ -158,7 +188,7 @@ router.post('/verify-code', catch_async(verify_code));
  *                   type: string
  *                   nullable: true
  *       401:
- *         description: Token is missing or invalid.
+ *         description: Token is missing, invalid, expired, or revoked.
  *       404:
  *         description: User associated with the token no longer exists.
  */

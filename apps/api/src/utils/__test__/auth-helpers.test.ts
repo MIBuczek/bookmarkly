@@ -1,4 +1,13 @@
-import { generateToken, isValidPhoneNumber, verifyToken } from '../auth-helpers';
+import {
+  generateToken,
+  isValidPhoneNumber,
+  JWT_ALGORITHM,
+  JWT_AUDIENCE,
+  JWT_EXPIRES_IN,
+  JWT_ISSUER,
+  JWT_VERIFY_OPTIONS,
+  verifyToken,
+} from '../auth-helpers';
 import { sign, verify } from 'jsonwebtoken';
 
 // Mock jsonwebtoken signing and verification
@@ -45,6 +54,7 @@ describe('Auth Helpers', () => {
       id: 'user-123',
       phone: '+1234567890',
       email: 'test@test.com',
+      tokenVersion: 0,
     } as any;
 
     const originalEnv = process.env;
@@ -65,9 +75,15 @@ describe('Auth Helpers', () => {
         {
           userId: mockUser.id,
           phone: mockUser.phone,
+          version: mockUser.tokenVersion,
         },
         'test-secret',
-        { expiresIn: '24h' }
+        {
+          expiresIn: JWT_EXPIRES_IN,
+          algorithm: JWT_ALGORITHM,
+          issuer: JWT_ISSUER,
+          audience: JWT_AUDIENCE,
+        }
       );
     });
 
@@ -92,11 +108,11 @@ describe('Auth Helpers', () => {
     });
 
     it('should return the decoded payload for a valid token', () => {
-      const payload = { phone: '+1234567890', userId: 'user-123' };
+      const payload = { phone: '+1234567890', userId: 'user-123', version: 0 };
       (verify as jest.Mock).mockReturnValue(payload);
 
       expect(verifyToken('valid-token')).toEqual(payload);
-      expect(verify).toHaveBeenCalledWith('valid-token', 'test-secret');
+      expect(verify).toHaveBeenCalledWith('valid-token', 'test-secret', JWT_VERIFY_OPTIONS);
     });
 
     it('should return null when verification fails', () => {

@@ -180,6 +180,9 @@ class UserModel {
   /**
    * Increments the token version to revoke all current JWTs for this user.
    *
+   * The change takes effect on the next authenticated request because
+   * `verify_jwt` compares the token version with this field.
+   *
    * @param {string} id
    * @param {string} phone
    */

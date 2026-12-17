@@ -186,7 +186,10 @@ export const verify_code = async function (req: VerifyCodeRequest, res: Response
 };
 
 /**
- * Verifies if the provided JWT token is valid and not expired.
+ * Verifies if the provided JWT token is valid, unexpired, and current.
+ *
+ * A token is rejected when its version claim no longer matches the user's
+ * tokenVersion, which is how revocation invalidates existing sessions.
  *
  * @param {Request} req - The HTTP request object containing the token in headers.
  * @param {Response} res - The HTTP response object.
@@ -199,9 +202,9 @@ export const verify_session = async (req: VerifyCodeRequest, res: Response): Pro
     throw createError(401, 'Token is required');
   }
 
-  const decoded = verifyToken(token) as JWTVerified;
+  const decoded = verifyToken(token) as JWTVerified | null;
 
-  if (!decoded) {
+  if (!decoded || typeof decoded === 'string' || typeof decoded.version !== 'number') {
     const response: TVerifySessionResponse = {
       valid: false,
       token: null,
@@ -219,6 +222,16 @@ export const verify_session = async (req: VerifyCodeRequest, res: Response): Pro
 
   if (!user) {
     throw createError(404, 'User no longer exists');
+  }
+
+  if (user.tokenVersion !== decoded.version) {
+    const response: TVerifySessionResponse = {
+      valid: false,
+      token: null,
+      user: null,
+    };
+    res.status(200).json(response);
+    return;
   }
 
   const refreshedToken = generateToken(user);
