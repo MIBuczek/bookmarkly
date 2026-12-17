@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { isHttpError } from 'http-errors';
 import debug from 'debug';
+import { ValidationError } from 'utils/validation';
 
 const log = debug('app:error-handler');
 
@@ -15,6 +16,14 @@ export const global_error_handler = (
   _next: NextFunction
 ) => {
   log('Error caught by global handler:', err);
+
+  if (err instanceof ValidationError) {
+    return res.status(400).json({
+      error: err.name,
+      message: err.message,
+      details: err.details,
+    });
+  }
 
   if (isHttpError(err)) {
     return res.status(err.status).json({
@@ -47,7 +56,6 @@ export const global_error_handler = (
  */
 export function catch_async(fn: any) {
   return function (req: Request, res: Response, next: NextFunction) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     Promise.resolve(fn(req, res, next)).catch(next);
   };
 }

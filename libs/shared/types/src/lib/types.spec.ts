@@ -77,7 +77,7 @@ const createLink: TCreateLink = {
   tags: link.tags,
 };
 
-const updateLink: TUpdateLink = { id: link.id, read: true };
+const updateLink: TUpdateLink = { read: true };
 const metadata: TGeneratedMetadataLink = {
   url: link.url,
   title: link.title,
@@ -141,7 +141,7 @@ describe('shared API contracts', () => {
 
   it('covers link create, update, list, and delete contracts', () => {
     expect(addLinkPayload.link).toBe(createLink);
-    expect(updateLink).toMatchObject({ id: link.id, read: true });
+    expect(updateLink).toEqual({ read: true });
     expect(linksResponse.links[0]).toBe(link);
     expect(linkResponse.data).toBe(link);
     expect(deleteLinkResponse.id).toBe(link.id);

@@ -24,6 +24,10 @@ npm run test:coverage
 
 The API coverage gate is 95% statements, 90% branches, 95% functions, and 95% lines. The mobile/library gate is separate and uses `coverage.config.json`.
 
+## API validation
+
+Write routes use the Zod schemas in `apps/api/src/utils/validation.ts` through `apps/api/src/middleware/validate.ts`. Unknown keys are stripped, server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, and `tokenVersion` are rejected, and failures return `{ error: 'ValidationError', message: 'Invalid request payload', details }`. Link updates are also validated in `link.model.ts`. Keep Swagger request schemas aligned with these runtime schemas.
+
 ## Deployment
 
 Production deployment is manual through `.github/workflows/api-deploy.yml`. See [docs/production-cutover.md](docs/production-cutover.md) for deployment, smoke checks, rollback, and legacy repository archival. Azure infrastructure can be provisioned with either Bicep or Azure CLI; see [infra/azure/README.md](infra/azure/README.md).

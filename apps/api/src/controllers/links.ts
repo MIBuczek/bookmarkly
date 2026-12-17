@@ -161,7 +161,7 @@ export const create_link = async (req: CreateLinkRequest, res: Response) => {
   const { link } = req.body;
 
   if (!link) {
-    throw createError(404, 'Link is required');
+    throw createError(400, 'Link is required');
   }
 
   const savedLink = await linkModel.create({
@@ -211,7 +211,7 @@ export const update_link = async (req: UpdateLinkRequest, res: Response) => {
   }
 
   if (!link) {
-    throw createError(404, 'Link is required');
+    throw createError(400, 'Link is required');
   }
 
   const updatedLink = await linkModel.update(id, phone, link);

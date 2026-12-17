@@ -126,6 +126,31 @@ describe('LinkModel', () => {
       await expect(linkModel.update('id', 'phone', {})).rejects.toThrow('Link not found');
     });
 
+    it('should reject an invalid URL on update', async () => {
+      await expect(linkModel.update('1', 'phone', { url: 'not-a-url' })).rejects.toMatchObject({
+        name: 'ValidationError',
+        status: 400,
+      });
+    });
+
+    it('should reject an oversized title on update', async () => {
+      await expect(
+        linkModel.update('1', 'phone', { title: 'x'.repeat(201) })
+      ).rejects.toMatchObject({
+        name: 'ValidationError',
+        status: 400,
+      });
+    });
+
+    it('should reject server-owned fields on update', async () => {
+      await expect(
+        linkModel.update('1', 'phone', { id: 'client-id' } as any)
+      ).rejects.toMatchObject({
+        name: 'ValidationError',
+        status: 400,
+      });
+    });
+
     it('should replace the item using ID and partition key', async () => {
       const existing = { id: '1', userPhone: 'phone', title: 'Old' };
       const updateData = { title: 'New' };

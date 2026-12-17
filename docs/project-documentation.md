@@ -61,6 +61,7 @@ npx nx run mobile:android
 - Cosmos DB SQL API for users, OTPs, and links.
 - Twilio for SMS OTP delivery.
 - JWT bearer authentication with a server-side token version for revocation.
+- Zod validation for write request bodies and path params, with unknown keys stripped and server-owned fields rejected.
 - Swagger UI at `/api-docs/`; the generated spec is `apps/api/dist/swagger.json`.
 - Health checks at `/api` and `/api/health`.
 
@@ -95,6 +96,7 @@ All routes are mounted under `/api`.
 The authenticated routes derive the user's phone from the JWT; clients do not send `userPhone` for create or update operations.
 
 JWTs carry a `version` claim that must match the current `User.tokenVersion`. Protected routes and `/api/verify-session` read the user on each request and reject stale versions, so `revokeTokens()` invalidates existing tokens immediately on their next use rather than waiting for the 24-hour expiry. This adds one Cosmos read per authenticated request. Tokens issued before the claim was introduced are rejected and require a fresh sign-in.
+Write endpoints validate body and path params with Zod before their controllers run. Unknown fields are stripped, client attempts to set server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, or `tokenVersion` are rejected, and validation failures return a stable `ValidationError` response with `details`. Link updates are validated again in the model. `TUpdateLink` excludes `id`, `userPhone`, `createdAt`, and `updatedAt`, and the mobile link service strips those fields before sending an update.
 
 ## Data model
 
@@ -165,7 +167,7 @@ docker compose -f apps/api/docker-compose.yml config
 | Build                 | `npm run api:build`                                    | TypeScript build plus Swagger generation.                                                                          |
 | Docker                | `docker compose -f apps/api/docker-compose.yml config` | Compose validation.                                                                                                |
 
-Current baseline: the mobile/library suite has 283 tests across 7 projects; the API has 106 tests across 14 suites with 100% coverage. The pre-push hook runs the affected gate.
+Current baseline: the mobile/library suite has 284 tests across 7 projects; the API has 198 tests across 18 suites with 99.3% statement, 95.29% branch, 100% function, and 99.25% line coverage. The pre-push hook runs the affected gate.
 
 ## CI/CD
 

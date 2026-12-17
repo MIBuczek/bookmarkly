@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import appRouter from '../index';
 import { global_error_handler } from 'middleware/error-handler';
 import userModel from 'models/user.model';
+import linkModel from 'models/link.model';
 import { JWT_AUDIENCE, JWT_ISSUER } from 'utils/auth-helpers';
 
 const app = express();
@@ -17,10 +18,43 @@ jest.mock('models/user.model', () => ({
   __esModule: true,
   default: {
     findByPhone: jest.fn(),
+    create: jest.fn(),
+    update_settings: jest.fn(),
+  },
+}));
+
+jest.mock('models/link.model', () => ({
+  __esModule: true,
+  default: {
+    create: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+    findAllByUser: jest.fn(),
   },
 }));
 
 const phone = '+1234567890';
+const link = {
+  url: 'https://example.com',
+  title: 'Example',
+  description: 'Description',
+  image: 'https://example.com/image.png',
+  author: 'Author',
+  tags: ['example'],
+};
+const settings = {
+  avatar: 'Ryker',
+  fontSize: 16,
+  notification: 'granted',
+  appearance: 'light',
+  language: 'en',
+};
+const user = {
+  phone,
+  email: 'user@example.com',
+  name: 'Test User',
+  settings,
+};
 const tokenFor = (version = 0) =>
   jwt.sign({ userId: 'user-1', phone, version }, process.env.JWT_SECRET!, {
     algorithm: 'HS256',
@@ -72,10 +106,82 @@ describe('API routes', () => {
       .send({});
 
     expect(response.status).toBe(400);
-    expect(response.body).toEqual({
-      error: 'BadRequestError',
-      message: 'URL is required',
+    expect(response.body).toMatchObject({
+      error: 'ValidationError',
+      message: 'Invalid request payload',
+      details: [{ path: 'url' }],
     });
+  });
+
+  it('rejects server-owned sign-up fields', async () => {
+    const response = await request(app)
+      .post('/api/sign-up')
+      .send({ user: { ...user, id: 'client-id' } });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: 'ValidationError',
+      details: [{ path: 'user.id' }],
+    });
+    expect(userModel.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid user settings', async () => {
+    const response = await request(app)
+      .patch('/api/user-settings')
+      .set('Authorization', `Bearer ${tokenFor()}`)
+      .send({ settings: { appearance: 'blue' } });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: 'ValidationError',
+      details: [{ path: 'settings.appearance' }],
+    });
+    expect(userModel.update_settings).not.toHaveBeenCalled();
+  });
+
+  it('strips unknown link fields before creating a link', async () => {
+    (linkModel.create as jest.Mock).mockResolvedValue({
+      ...link,
+      id: 'link-1',
+      userPhone: phone,
+    });
+
+    const response = await request(app)
+      .post('/api/links')
+      .set('Authorization', `Bearer ${tokenFor()}`)
+      .send({ link: { ...link, extra: true } });
+
+    expect(response.status).toBe(201);
+    expect(linkModel.create).toHaveBeenCalledWith({ ...link, userPhone: phone });
+  });
+
+  it('rejects server-owned link fields', async () => {
+    const response = await request(app)
+      .post('/api/links')
+      .set('Authorization', `Bearer ${tokenFor()}`)
+      .send({ link: { ...link, id: 'client-id' } });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: 'ValidationError',
+      details: [{ path: 'link.id' }],
+    });
+    expect(linkModel.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid link updates', async () => {
+    const response = await request(app)
+      .patch('/api/links/link-1')
+      .set('Authorization', `Bearer ${tokenFor()}`)
+      .send({ link: { url: 'not-a-url' } });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: 'ValidationError',
+      details: [{ path: 'link.url' }],
+    });
+    expect(linkModel.update).not.toHaveBeenCalled();
   });
 
   it('rejects a token without the expected issuer and audience', async () => {
