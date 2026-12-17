@@ -32,6 +32,28 @@ OTP codes are generated with `crypto.randomInt`, stored only as HMAC-SHA256 hash
 
 JWTs include `version`, `iss=bookmarkly-api`, and `aud=bookmarkly-app`; verification restricts the algorithm to HS256. Protected routes and `/api/verify-session` load the user and reject tokens whose version no longer matches `User.tokenVersion`. Revocation through `revokeTokens()` therefore takes effect on the next request, at the cost of one Cosmos read per authenticated request. Tokens issued before this change lack the required claims and are rejected, so clients re-authenticate once after deployment.
 
+## Rate limits and abuse controls
+
+The API uses an in-memory fixed-window limiter in `apps/api/src/middleware/rate-limit.ts`. Auth responses are generic: sign-in returns `200` whether or not the phone exists, and sign-up returns the same message for new and existing phones.
+
+| Setting                         | Default  | Scope                                             |
+| ------------------------------- | -------- | ------------------------------------------------- |
+| `AUTH_RATE_LIMIT_WINDOW_MS`     | 900000   | Window for sign-up and sign-in per IP.            |
+| `AUTH_RATE_LIMIT_MAX`           | 20       | Sign-up plus sign-in requests per IP and window.  |
+| `OTP_SEND_COOLDOWN_MS`          | 60000    | Minimum delay between OTP sends for one phone.    |
+| `OTP_DAILY_LIMIT`               | 5        | OTP sends per phone and daily window.             |
+| `OTP_DAILY_WINDOW_MS`           | 86400000 | Daily OTP window.                                 |
+| `VERIFY_CODE_PHONE_WINDOW_MS`   | 900000   | Window for failed verify-code attempts per phone. |
+| `VERIFY_CODE_PHONE_MAX`         | 10       | Failed verify-code attempts per phone and window. |
+| `VERIFY_CODE_IP_MAX`            | 30       | Failed verify-code attempts per IP and window.    |
+| `METADATA_RATE_LIMIT_WINDOW_MS` | 60000    | Metadata request window per IP.                   |
+| `METADATA_RATE_LIMIT_MAX`       | 30       | Metadata requests per IP and window.              |
+| `TRUST_PROXY`                   | 1        | Trusted proxy hops; `false` disables proxy trust. |
+
+The OTP cooldown and daily cap share one store across sign-up and sign-in and apply only when an OTP is actually sent. Verify-code limits count failed responses only, so a successful verification does not consume the failure budget. Limited requests return `429` with `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` headers and `{ error: 'TooManyRequests', message, retryAfter }`.
+
+Limits are per API process. A multi-instance deployment needs a shared store such as Redis; the current App Service deployment uses one instance.
+
 ## Tests
 
 ```bash

@@ -28,6 +28,10 @@ The API coverage gate is 95% statements, 90% branches, 95% functions, and 95% li
 
 New users use their phone number as the Cosmos document `id` in the `/phone` partition. `userModel.createIfAbsent` resolves concurrent create conflicts by returning the winner. Sign-up is idempotent for an existing phone and resends an OTP instead of returning `409`. Failed OTP or SMS delivery removes the OTP and removes the user only when this request created it. Existing UUID-based users stay compatible; see `docs/phone-uniqueness-migration.md` before cleaning duplicate phones.
 
+## Rate limits
+
+Auth and metadata routes use `apps/api/src/middleware/rate-limit.ts` with configuration in `apps/api/src/config/rate-limit.ts`. Sign-up and sign-in share per-IP and per-phone OTP quotas; verify-code limits count failed attempts only; metadata is limited per IP. Limited responses are `429` with `Retry-After`. Keep sign-in and sign-up responses generic so they do not reveal whether a phone exists. Limits are in-memory per process and documented in `apps/api/.env.example` and `docs/production-cutover.md`.
+
 ## API validation
 
 Write routes use the Zod schemas in `apps/api/src/utils/validation.ts` through `apps/api/src/middleware/validate.ts`. Unknown keys are stripped, server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, and `tokenVersion` are rejected, and failures return `{ error: 'ValidationError', message: 'Invalid request payload', details }`. Link updates are also validated in `link.model.ts`. Keep Swagger request schemas aligned with these runtime schemas.

@@ -83,7 +83,7 @@ All routes are mounted under `/api`.
 | `GET`    | `/api`                   | No     | Health check.                                            |
 | `GET`    | `/api/health`            | No     | Health check for App Service and deployment smoke tests. |
 | `POST`   | `/api/sign-up`           | No     | Create a user or resend an OTP for an existing phone.    |
-| `POST`   | `/api/sign-in`           | No     | Request an OTP for an existing user.                     |
+| `POST`   | `/api/sign-in`           | No     | Request an OTP; response is generic for unknown phones.  |
 | `POST`   | `/api/verify-code`       | No     | Verify the OTP and return a JWT and user.                |
 | `GET`    | `/api/verify-session`    | Bearer | Validate the current JWT and return the user.            |
 | `PATCH`  | `/api/user-settings`     | Bearer | Merge user settings.                                     |
@@ -100,6 +100,18 @@ New users use their phone number as the Cosmos document `id`, so a second create
 JWTs carry a `version` claim that must match the current `User.tokenVersion`. Protected routes and `/api/verify-session` read the user on each request and reject stale versions, so `revokeTokens()` invalidates existing tokens immediately on their next use rather than waiting for the 24-hour expiry. This adds one Cosmos read per authenticated request. Tokens issued before the claim was introduced are rejected and require a fresh sign-in.
 
 Write endpoints validate body and path params with Zod before their controllers run. Unknown fields are stripped, client attempts to set server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, or `tokenVersion` are rejected, and validation failures return a stable `ValidationError` response with `details`. Link updates are validated again in the model. `TUpdateLink` excludes `id`, `userPhone`, `createdAt`, and `updatedAt`, and the mobile link service strips those fields before sending an update.
+
+## Rate limits and abuse controls
+
+Auth and metadata routes use an in-memory fixed-window limiter in `apps/api/src/middleware/rate-limit.ts`, configured by `apps/api/src/config/rate-limit.ts` and the `*_RATE_LIMIT_*`, `OTP_*`, and `VERIFY_CODE_*` variables in `apps/api/.env.example`.
+
+- Sign-up and sign-in share a per-IP request budget. The per-phone OTP cooldown and daily cap apply only when an OTP is actually sent, so unknown sign-in phones do not consume a real user's quota.
+- Verify-code counts failed attempts per phone and per IP, so repeated failures cause a temporary lockout. Successful verification does not consume the failure budget.
+- Metadata requests are limited per IP.
+- Limited requests return `429` with `Retry-After` and rate-limit headers.
+- Sign-in returns `200` whether or not the phone exists, and sign-up uses the same message for new and existing phones, so neither endpoint reveals account existence.
+- Limits are per API process. A multi-instance deployment needs a shared store such as Redis.
+- `TRUST_PROXY=1` lets Express use the client address forwarded by Nginx. Set `TRUST_PROXY=false` only when the API is directly exposed.
 
 ## Data model
 
@@ -170,7 +182,7 @@ docker compose -f apps/api/docker-compose.yml config
 | Build                 | `npm run api:build`                                    | TypeScript build plus Swagger generation.                                                                          |
 | Docker                | `docker compose -f apps/api/docker-compose.yml config` | Compose validation.                                                                                                |
 
-Current baseline: the mobile/library suite has 284 tests across 7 projects; the API has 208 tests across 18 suites with 98.84% statement, 94.59% branch, 100% function, and 98.94% line coverage. The pre-push hook runs the affected gate.
+Current baseline: the mobile/library suite has 284 tests across 7 projects; the API has 223 tests across 19 suites with 98.7% statement, 92.89% branch, 100% function, and 98.76% line coverage. The pre-push hook runs the affected gate.
 
 ## CI/CD
 

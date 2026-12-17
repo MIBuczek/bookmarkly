@@ -4,6 +4,7 @@ import otpModel from 'models/otp.model';
 import { sendSMS } from 'config/twilio';
 import { hashOTP } from 'utils/otp';
 import { Response } from 'express';
+import { resetRateLimits } from 'middleware/rate-limit';
 
 // Mock dependencies
 jest.mock('models/user.model');
@@ -21,12 +22,14 @@ describe('Auth Controller', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    resetRateLimits();
     (sendSMS as jest.Mock).mockResolvedValue(undefined);
     (userModel.delete as jest.Mock).mockResolvedValue(undefined);
     (otpModel.delete as jest.Mock).mockResolvedValue(undefined);
     mockResponse = {
       status: jest.fn().mockReturnThis(),
       json: jest.fn().mockReturnThis(),
+      setHeader: jest.fn(),
     } as unknown as Response;
   });
 
@@ -69,7 +72,7 @@ describe('Auth Controller', () => {
       expect(sendSMS).toHaveBeenCalledWith(userData.phone, expect.stringContaining('123456'));
       expect(mockResponse.status).toHaveBeenCalledWith(201);
       expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'User registered. OTP sent successfully to your phone',
+        message: 'Registration request accepted. OTP sent successfully to your phone',
         userId: userData.phone,
       });
     });
@@ -90,7 +93,7 @@ describe('Auth Controller', () => {
       expect(userModel.delete).not.toHaveBeenCalled();
       expect(mockResponse.status).toHaveBeenCalledWith(201);
       expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'User already registered. OTP sent successfully to your phone',
+        message: 'Registration request accepted. OTP sent successfully to your phone',
         userId: 'existing-id',
       });
     });
@@ -167,11 +170,19 @@ describe('Auth Controller', () => {
       );
     });
 
-    it('should return 401 if user does not exist', async () => {
+    it('should return a generic response without sending an OTP when the user does not exist', async () => {
       mockRequest = { body: { phone: '+1234567890' } };
       (userModel.findByPhone as jest.Mock).mockResolvedValue(null);
 
-      await expect(sing_in(mockRequest, mockResponse)).rejects.toThrow('Invalid phone number');
+      await sing_in(mockRequest, mockResponse);
+
+      expect(otpModel.upsert).not.toHaveBeenCalled();
+      expect(sendSMS).not.toHaveBeenCalled();
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        message: 'If this phone number is registered, a verification code has been sent.',
+        phone: '+1234567890',
+      });
     });
 
     it('should send OTP and return 200 on successful sign-in', async () => {
@@ -187,7 +198,7 @@ describe('Auth Controller', () => {
       expect(sendSMS).toHaveBeenCalledWith(phone, expect.stringContaining('654321'));
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'Code was sent successfully to your phone',
+        message: 'If this phone number is registered, a verification code has been sent.',
         phone: phone,
       });
     });
