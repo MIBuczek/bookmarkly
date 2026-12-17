@@ -52,6 +52,7 @@ export type TUpdateUserSettingsResponse = {
 export type TJWTVerified = {
   userId: string;
   phone: string;
+  version: number;
 };
 
 export type TSignItPayload = TSignInPayload;

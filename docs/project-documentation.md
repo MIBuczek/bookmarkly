@@ -94,15 +94,17 @@ All routes are mounted under `/api`.
 
 The authenticated routes derive the user's phone from the JWT; clients do not send `userPhone` for create or update operations.
 
+JWTs carry a `version` claim that must match the current `User.tokenVersion`. Protected routes and `/api/verify-session` read the user on each request and reject stale versions, so `revokeTokens()` invalidates existing tokens immediately on their next use rather than waiting for the 24-hour expiry. This adds one Cosmos read per authenticated request. Tokens issued before the claim was introduced are rejected and require a fresh sign-in.
+
 ## Data model
 
 Cosmos DB database: `bookmarkly-db`.
 
-| Container | Partition key | Contents                                                                                            |
-| --------- | ------------- | --------------------------------------------------------------------------------------------------- |
-| `users`   | `/phone`      | User profile, settings, token version, timestamps.                                                  |
+| Container | Partition key | Contents                                                                                                        |
+| --------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `users`   | `/phone`      | User profile, settings, token version, timestamps.                                                              |
 | `otps`    | `/phone`      | HMAC-SHA256 OTP hash, expiry, used flag, attempt count. TTL is set to one hour in the infrastructure templates. |
-| `links`   | `/userPhone`  | URL, title, description, image, logo, author, source, tags, read state, comments, timestamps.       |
+| `links`   | `/userPhone`  | URL, title, description, image, logo, author, source, tags, read state, comments, timestamps.                   |
 
 The API creates the database and containers on startup. The Bicep and CLI provisioning options also declare them so a new environment is deterministic.
 

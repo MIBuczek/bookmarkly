@@ -25,6 +25,8 @@ Request and response contracts live in `libs/shared/types` and are imported by b
 
 OTP codes are generated with `crypto.randomInt`, stored only as HMAC-SHA256 hashes, and use one deterministic OTP document per phone. Requesting a new code deletes every previous OTP document for that phone, so old codes cannot be reused.
 
+JWTs include `version`, `iss=bookmarkly-api`, and `aud=bookmarkly-app`; verification restricts the algorithm to HS256. Protected routes and `/api/verify-session` load the user and reject tokens whose version no longer matches `User.tokenVersion`. Revocation through `revokeTokens()` therefore takes effect on the next request, at the cost of one Cosmos read per authenticated request. Tokens issued before this change lack the required claims and are rejected, so clients re-authenticate once after deployment.
+
 ## Tests
 
 ```bash

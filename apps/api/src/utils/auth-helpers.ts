@@ -1,4 +1,4 @@
-import { JwtPayload, sign, verify } from 'jsonwebtoken';
+import { Algorithm, JwtPayload, sign, verify } from 'jsonwebtoken';
 import { IUser } from 'models/user.model';
 import debug from 'debug';
 
@@ -19,6 +19,17 @@ if (!JWT_SECRET) {
  * @const {number}
  */
 export const MAX_ATTEMPTS = 3;
+
+export const JWT_ALGORITHM = 'HS256' as const;
+export const JWT_ALGORITHMS: Algorithm[] = [JWT_ALGORITHM];
+export const JWT_ISSUER = 'bookmarkly-api';
+export const JWT_AUDIENCE = 'bookmarkly-app';
+export const JWT_EXPIRES_IN = '24h';
+export const JWT_VERIFY_OPTIONS = {
+  algorithms: JWT_ALGORITHMS,
+  issuer: JWT_ISSUER,
+  audience: JWT_AUDIENCE,
+};
 
 /**
  * Validates if the provided phone number is in a valid international format.
@@ -44,7 +55,9 @@ export const isValidPhoneNumber = (phoneNumber: string): boolean => {
 /**
  * Generates a JSON Web Token (JWT) for the given user.
  *
- * @param {IUser} user - The user object containing information used to generate the token. Must include `id` and `email` properties.
+ * The token includes the user's current tokenVersion so revocation can invalidate it.
+ *
+ * @param {IUser} user - The user object containing the token version and identity claims.
  * @return {string} A signed JWT as a string.
  */
 export function generateToken(user: IUser): string {
@@ -52,9 +65,15 @@ export function generateToken(user: IUser): string {
     {
       userId: user.id,
       phone: user.phone,
+      version: user.tokenVersion,
     },
     JWT_SECRET,
-    { expiresIn: '24h' }
+    {
+      expiresIn: JWT_EXPIRES_IN,
+      algorithm: JWT_ALGORITHM,
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+    }
   );
 }
 
@@ -62,12 +81,14 @@ export function generateToken(user: IUser): string {
  * Verifies the provided JSON Web Token (JWT) and returns the decoded payload if the token is valid.
  * If the token is invalid or verification fails, it returns null.
  *
+ * Verification restricts the algorithm to HS256 and validates the issuer and audience.
+ *
  * @param {string} token - The JWT to be verified.
  * @returns {object | null} The decoded token payload if verification is successful, or null if verification fails.
  */
 export const verifyToken = (token: string): JwtPayload | string | null => {
   try {
-    return verify(token, JWT_SECRET);
+    return verify(token, JWT_SECRET, JWT_VERIFY_OPTIONS);
   } catch (error) {
     log('JWT verification failed:', error);
     return null;

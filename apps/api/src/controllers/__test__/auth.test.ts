@@ -273,7 +273,7 @@ describe('Auth Controller', () => {
   });
 
   describe('verify_session', () => {
-    const { verifyToken } = require('utils/auth-helpers');
+    const { generateToken, verifyToken } = require('utils/auth-helpers');
 
     it('should throw 401 if Authorization header is missing', async () => {
       mockRequest = { headers: {} };
@@ -296,18 +296,38 @@ describe('Auth Controller', () => {
 
     it('should throw 404 if phone is missing in decoded token', async () => {
       mockRequest = { headers: { authorization: 'Bearer valid-token' } };
-      (verifyToken as jest.Mock).mockReturnValue({ id: '123' }); // Missing phone
+      (verifyToken as jest.Mock).mockReturnValue({ id: '123', version: 0 }); // Missing phone
 
       await expect(verify_session(mockRequest, mockResponse)).rejects.toThrow(
         'Decoded verification phone is missing'
       );
     });
 
+    it('should return valid: false if the token has no version claim', async () => {
+      mockRequest = { headers: { authorization: 'Bearer legacy-token' } };
+      (verifyToken as jest.Mock).mockReturnValue({ phone: '+1234567890' });
+
+      await verify_session(mockRequest, mockResponse);
+
+      expect(userModel.findByPhone).not.toHaveBeenCalled();
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        valid: false,
+        token: null,
+        user: null,
+      });
+    });
+
     it('should return valid: true and user data on success', async () => {
-      const mockUser = { id: 'user123', phone: '+1234567890', name: 'Test User' };
+      const mockUser = {
+        id: 'user123',
+        phone: '+1234567890',
+        name: 'Test User',
+        tokenVersion: 0,
+      };
       mockRequest = { headers: { authorization: 'Bearer valid-token' } };
 
-      (verifyToken as jest.Mock).mockReturnValue({ phone: '+1234567890' });
+      (verifyToken as jest.Mock).mockReturnValue({ phone: '+1234567890', version: 0 });
       (userModel.findByPhone as jest.Mock).mockResolvedValue(mockUser);
 
       await verify_session(mockRequest, mockResponse);
@@ -321,9 +341,29 @@ describe('Auth Controller', () => {
       });
     });
 
+    it('should return valid: false when the token version is revoked', async () => {
+      mockRequest = { headers: { authorization: 'Bearer revoked-token' } };
+      (verifyToken as jest.Mock).mockReturnValue({ phone: '+1234567890', version: 0 });
+      (userModel.findByPhone as jest.Mock).mockResolvedValue({
+        id: 'user123',
+        phone: '+1234567890',
+        tokenVersion: 1,
+      });
+
+      await verify_session(mockRequest, mockResponse);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        valid: false,
+        token: null,
+        user: null,
+      });
+      expect(generateToken).not.toHaveBeenCalled();
+    });
+
     it('should throw 404 if user no longer exists in database', async () => {
       mockRequest = { headers: { authorization: 'Bearer valid-token' } };
-      (verifyToken as jest.Mock).mockReturnValue({ phone: '+1234567890' });
+      (verifyToken as jest.Mock).mockReturnValue({ phone: '+1234567890', version: 0 });
       (userModel.findByPhone as jest.Mock).mockResolvedValue(null);
 
       await expect(verify_session(mockRequest, mockResponse)).rejects.toThrow(
