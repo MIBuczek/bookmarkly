@@ -26,6 +26,8 @@ Write endpoints validate their body and path params with Zod before the controll
 
 `POST /api/generate-metadata` only fetches public HTTP and HTTPS URLs on default ports. It rejects credentials, localhost, private/link-local/metadata addresses, and caps redirects, fetch time, and response size to limit SSRF and resource-exhaustion risk.
 
+Sign-up creates users with the phone number as the Cosmos document `id`, so the same phone cannot create two users even under concurrent requests. Sign-up is idempotent for an existing phone: it leaves the profile unchanged and sends a new OTP instead of returning `409`. If OTP creation or SMS delivery fails, the API deletes the OTP and deletes the user only when this request created it. Existing users with UUID document IDs remain compatible. See [docs/phone-uniqueness-migration.md](../../docs/phone-uniqueness-migration.md) for the duplicate-phone audit and cleanup procedure.
+
 OTP codes are generated with `crypto.randomInt`, stored only as HMAC-SHA256 hashes, and use one deterministic OTP document per phone. Requesting a new code deletes every previous OTP document for that phone, so old codes cannot be reused.
 
 JWTs include `version`, `iss=bookmarkly-api`, and `aud=bookmarkly-app`; verification restricts the algorithm to HS256. Protected routes and `/api/verify-session` load the user and reject tokens whose version no longer matches `User.tokenVersion`. Revocation through `revokeTokens()` therefore takes effect on the next request, at the cost of one Cosmos read per authenticated request. Tokens issued before this change lack the required claims and are rejected, so clients re-authenticate once after deployment.

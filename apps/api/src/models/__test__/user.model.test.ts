@@ -42,22 +42,101 @@ describe('UserModel', () => {
       } as any;
 
       (mockContainer.items.create as jest.Mock).mockResolvedValue({
-        resource: { id: 'generated-id', ...validUserData },
+        resource: { id: validUserData.phone, ...validUserData },
       });
 
       const result = await userModel.create(validUserData);
 
       expect(mockContainer.items.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          id: expect.stringMatching(
-            /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-          ),
+          id: validUserData.phone,
           tokenVersion: 0,
           createdAt: expect.any(String),
           updatedAt: expect.any(String),
         })
       );
-      expect(result?.id).toBeDefined();
+      expect(result?.id).toBe(validUserData.phone);
+    });
+  });
+
+  describe('createIfAbsent', () => {
+    const validUserData = {
+      phone: '+1234567890',
+      email: 'test@example.com',
+      name: 'John Doe',
+      settings: { appearance: 'light' },
+    } as any;
+
+    it('returns an existing user without creating another document', async () => {
+      const existing = { id: validUserData.phone, ...validUserData };
+      (mockContainer.items.query as jest.Mock).mockReturnValue({
+        fetchAll: jest.fn().mockResolvedValue({ resources: [existing] }),
+      });
+
+      await expect(userModel.createIfAbsent(validUserData)).resolves.toEqual({
+        user: existing,
+        created: false,
+      });
+      expect(mockContainer.items.create).not.toHaveBeenCalled();
+    });
+
+    it('creates a user when the phone is new', async () => {
+      const created = { id: validUserData.phone, ...validUserData };
+      (mockContainer.items.query as jest.Mock).mockReturnValue({
+        fetchAll: jest.fn().mockResolvedValue({ resources: [] }),
+      });
+      (mockContainer.items.create as jest.Mock).mockResolvedValue({ resource: created });
+
+      await expect(userModel.createIfAbsent(validUserData)).resolves.toEqual({
+        user: created,
+        created: true,
+      });
+      expect(mockContainer.items.create).toHaveBeenCalledWith(
+        expect.objectContaining({ id: validUserData.phone })
+      );
+    });
+
+    it('rethrows non-conflict create failures', async () => {
+      (mockContainer.items.query as jest.Mock).mockReturnValue({
+        fetchAll: jest.fn().mockResolvedValue({ resources: [] }),
+      });
+      (mockContainer.items.create as jest.Mock).mockRejectedValue(new Error('Cosmos unavailable'));
+
+      await expect(userModel.createIfAbsent(validUserData)).rejects.toThrow('Cosmos unavailable');
+    });
+
+    it('handles a statusCode conflict', async () => {
+      const winner = { id: validUserData.phone, ...validUserData };
+      (mockContainer.items.query as jest.Mock)
+        .mockReturnValueOnce({
+          fetchAll: jest.fn().mockResolvedValue({ resources: [] }),
+        })
+        .mockReturnValueOnce({
+          fetchAll: jest.fn().mockResolvedValue({ resources: [winner] }),
+        });
+      (mockContainer.items.create as jest.Mock).mockRejectedValue({ statusCode: 409 });
+
+      await expect(userModel.createIfAbsent(validUserData)).resolves.toEqual({
+        user: winner,
+        created: false,
+      });
+    });
+
+    it('returns the concurrent winner after an atomic create conflict', async () => {
+      const winner = { id: validUserData.phone, ...validUserData };
+      (mockContainer.items.query as jest.Mock)
+        .mockReturnValueOnce({
+          fetchAll: jest.fn().mockResolvedValue({ resources: [] }),
+        })
+        .mockReturnValueOnce({
+          fetchAll: jest.fn().mockResolvedValue({ resources: [winner] }),
+        });
+      (mockContainer.items.create as jest.Mock).mockRejectedValue({ code: 409 });
+
+      await expect(userModel.createIfAbsent(validUserData)).resolves.toEqual({
+        user: winner,
+        created: false,
+      });
     });
   });
 
@@ -103,6 +182,18 @@ describe('UserModel', () => {
       });
 
       await expect(userModel.update_settings('id', 'phone', {})).rejects.toThrow('User not found');
+    });
+  });
+
+  describe('delete', () => {
+    it('deletes the user by id and phone partition key', async () => {
+      const deleteMock = jest.fn().mockResolvedValue({});
+      (mockContainer.item as jest.Mock).mockReturnValue({ delete: deleteMock });
+
+      await userModel.delete('+1234567890', '+1234567890');
+
+      expect(mockContainer.item).toHaveBeenCalledWith('+1234567890', '+1234567890');
+      expect(deleteMock).toHaveBeenCalled();
     });
   });
 
