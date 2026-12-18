@@ -40,6 +40,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Audit API production dependencies
+        run: npm run api:audit
       - run: npx nx run-many -t lint typecheck -p api types
       - run: npx nx build api
       - run: npm run api:test:coverage

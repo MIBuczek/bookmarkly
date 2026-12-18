@@ -1,6 +1,5 @@
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
-import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerOptions from 'config/swagger';
 import cookieParser from 'cookie-parser';
 import logger from 'morgan';
@@ -33,18 +32,23 @@ if (trustProxy === 'false') {
 }
 
 /* Swagger Documentation */
-let swaggerSpec;
+function build_swagger_spec(): object | undefined {
+  const swagger_path = path.join(__dirname, 'swagger.json');
 
-if (process.env.NODE_ENV === 'production') {
-  // Production: Load the static file generated during build
-  const swaggerPath = path.join(__dirname, 'swagger.json');
-  if (fs.existsSync(swaggerPath)) {
-    swaggerSpec = JSON.parse(fs.readFileSync(swaggerPath, 'utf8'));
+  if (process.env.NODE_ENV === 'production') {
+    // Production images ship the spec generated at build time, so swagger-jsdoc stays a dev dependency.
+    return fs.existsSync(swagger_path)
+      ? JSON.parse(fs.readFileSync(swagger_path, 'utf8'))
+      : undefined;
   }
-} else {
+
   // Development: Generate on the fly so changes are reflected immediately
-  swaggerSpec = swaggerJsdoc(swaggerOptions);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- swagger-jsdoc is a dev dependency
+  const swagger_jsdoc: typeof import('swagger-jsdoc') = require('swagger-jsdoc');
+  return swagger_jsdoc(swaggerOptions);
 }
+
+const swaggerSpec = build_swagger_spec();
 
 /* Middleware */
 // Middleware to parse JSON request bodies and cookie headers.
