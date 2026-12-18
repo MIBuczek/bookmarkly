@@ -23,6 +23,44 @@ const swaggerOptions: swaggerJsdoc.Options = {
           bearerFormat: 'JWT',
         },
       },
+      schemas: {
+        ErrorResponse: {
+          type: 'object',
+          required: ['error', 'message', 'requestId'],
+          properties: {
+            error: {
+              type: 'string',
+              example: 'NotFound',
+              description: 'Stable error code for client branching.',
+            },
+            message: {
+              type: 'string',
+              example: 'Route not found',
+            },
+            requestId: {
+              type: 'string',
+              format: 'uuid',
+              description: 'Correlates the response with server logs.',
+            },
+            details: {
+              type: 'array',
+              description: 'Validation failures for ValidationError responses.',
+              items: {
+                type: 'object',
+                required: ['path', 'message'],
+                properties: {
+                  path: { type: 'string', example: 'link.url' },
+                  message: { type: 'string', example: 'Invalid URL' },
+                },
+              },
+            },
+            retryAfter: {
+              type: 'integer',
+              description: 'Seconds to wait before retrying a rate-limited request.',
+            },
+          },
+        },
+      },
     },
   },
   explorer: true,

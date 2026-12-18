@@ -352,7 +352,17 @@ describe('Auth Controller', () => {
 
     it('should throw 401 if Authorization header is missing', async () => {
       mockRequest = { headers: {} };
-      await expect(verify_session(mockRequest, mockResponse)).rejects.toThrow('Token is required');
+      await expect(verify_session(mockRequest, mockResponse)).rejects.toThrow(
+        'Bearer token is required'
+      );
+    });
+
+    it('should throw 401 if Authorization header does not use Bearer', async () => {
+      mockRequest = { headers: { authorization: 'Basic basic-token' } };
+
+      await expect(verify_session(mockRequest, mockResponse)).rejects.toThrow(
+        'Bearer token is required'
+      );
     });
 
     it('should return valid: false if token is invalid or expired', async () => {
@@ -369,13 +379,18 @@ describe('Auth Controller', () => {
       });
     });
 
-    it('should throw 404 if phone is missing in decoded token', async () => {
+    it('should return valid: false if phone is missing in the decoded token', async () => {
       mockRequest = { headers: { authorization: 'Bearer valid-token' } };
-      (verifyToken as jest.Mock).mockReturnValue({ id: '123', version: 0 }); // Missing phone
+      (verifyToken as jest.Mock).mockReturnValue({ id: '123', version: 0 });
 
-      await expect(verify_session(mockRequest, mockResponse)).rejects.toThrow(
-        'Decoded verification phone is missing'
-      );
+      await verify_session(mockRequest, mockResponse);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        valid: false,
+        token: null,
+        user: null,
+      });
     });
 
     it('should return valid: false if the token has no version claim', async () => {

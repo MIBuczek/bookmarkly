@@ -1,4 +1,5 @@
 import { NextFunction, Response } from 'express';
+import createError from 'http-errors';
 import debug from 'debug';
 import userModel from 'models/user.model';
 import { verifyToken } from 'utils/auth-helpers';
@@ -27,7 +28,7 @@ export const verify_jwt = async (
 
   if (!authHeader?.startsWith('Bearer ')) {
     log('No Bearer token found in Authorization header');
-    res.status(401).json({ message: 'Authentication required' });
+    next(createError(401, 'Authentication required'));
     return;
   }
 
@@ -41,7 +42,7 @@ export const verify_jwt = async (
     typeof decoded.version !== 'number'
   ) {
     log('JWT payload is missing required claims');
-    res.status(401).json({ message: 'Invalid or expired token' });
+    next(createError(401, 'Invalid or expired token'));
     return;
   }
 
@@ -50,7 +51,7 @@ export const verify_jwt = async (
 
     if (!user || user.tokenVersion !== decoded.version) {
       log('JWT version is no longer valid');
-      res.status(401).json({ message: 'Invalid or expired token' });
+      next(createError(401, 'Invalid or expired token'));
       return;
     }
 
@@ -58,6 +59,6 @@ export const verify_jwt = async (
     next();
   } catch (error) {
     log('Unable to verify token version:', error);
-    res.status(503).json({ message: 'Authentication temporarily unavailable' });
+    next(createError(503, 'Authentication temporarily unavailable'));
   }
 };

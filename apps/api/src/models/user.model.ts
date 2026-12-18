@@ -1,5 +1,6 @@
 import { Container, Resource } from '@azure/cosmos';
 import { usersContainer } from 'config/cosmo';
+import createError from 'http-errors';
 import type { TAddUser, TUser, TUserSettings } from '@bookmarkly/shared/types';
 
 /**
@@ -146,7 +147,7 @@ const validateUser = (data: Partial<IUser>) => {
     errors.push('Invalid email format');
   }
 
-  if (errors.length > 0) throw new Error(errors.join(', '));
+  if (errors.length > 0) throw createError(400, errors.join(', '));
 };
 
 class UserModel {
@@ -239,7 +240,7 @@ class UserModel {
     const { resource: existingUser } = await this.container.item(id, phone).read<IUser>();
 
     if (!existingUser) {
-      throw new Error('User not found');
+      throw createError(404, 'User not found');
     }
 
     existingUser.settings = { ...existingUser.settings, ...updatedSettings };

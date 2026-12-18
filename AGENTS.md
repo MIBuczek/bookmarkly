@@ -30,11 +30,15 @@ New users use their phone number as the Cosmos document `id` in the `/phone` par
 
 ## Rate limits
 
-Auth and metadata routes use `apps/api/src/middleware/rate-limit.ts` with configuration in `apps/api/src/config/rate-limit.ts`. Sign-up and sign-in share per-IP and per-phone OTP quotas; verify-code limits count failed attempts only; metadata is limited per IP. Limited responses are `429` with `Retry-After`. Keep sign-in and sign-up responses generic so they do not reveal whether a phone exists. Limits are in-memory per process and documented in `apps/api/.env.example` and `docs/production-cutover.md`.
+Auth and metadata routes use `apps/api/src/middleware/rate-limit.ts` with configuration in `apps/api/src/config/rate-limit.ts`. Sign-up and sign-in share per-IP and per-phone OTP quotas; verify-code limits count failed attempts only; metadata is limited per IP. Limited responses are `429` with `Retry-After` and a `requestId`. Keep sign-in and sign-up responses generic so they do not reveal whether a phone exists. Limits are in-memory per process and documented in `apps/api/.env.example` and `docs/production-cutover.md`.
 
 ## API validation
 
-Write routes use the Zod schemas in `apps/api/src/utils/validation.ts` through `apps/api/src/middleware/validate.ts`. Unknown keys are stripped, server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, and `tokenVersion` are rejected, and failures return `{ error: 'ValidationError', message: 'Invalid request payload', details }`. Link updates are also validated in `link.model.ts`. Keep Swagger request schemas aligned with these runtime schemas.
+Write routes use the Zod schemas in `apps/api/src/utils/validation.ts` through `apps/api/src/middleware/validate.ts`. Unknown keys are stripped, server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, and `tokenVersion` are rejected, and failures return `{ error: 'ValidationError', message: 'Invalid request payload', requestId, details }`. Link updates are also validated in `link.model.ts`. Keep Swagger request schemas aligned with these runtime schemas.
+
+## API errors
+
+`apps/api/src/middleware/error-handler.ts` returns one shape for every error: `{ error, message, requestId, details?, retryAfter? }`. `error` is a status-derived stable code, `requestId` matches the `X-Request-Id` header, and production 500 responses always use `Internal Server Error` while the full error is logged server-side. Unknown routes return JSON 404 through `not_found_handler`. Cosmos and domain not-found errors map to 404; missing payloads stay 400. `GET /api/verify-session` returns 200 with `valid: false` for invalid or revoked tokens, 401 only for a missing or non-Bearer header, and 404 for a valid token whose user was deleted. Keep the Swagger `ErrorResponse` schema, shared `TApiErrorResponse`, and runtime shape aligned.
 
 ## Deployment
 

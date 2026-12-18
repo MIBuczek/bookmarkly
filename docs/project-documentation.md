@@ -101,6 +101,36 @@ JWTs carry a `version` claim that must match the current `User.tokenVersion`. Pr
 
 Write endpoints validate body and path params with Zod before their controllers run. Unknown fields are stripped, client attempts to set server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, or `tokenVersion` are rejected, and validation failures return a stable `ValidationError` response with `details`. Link updates are validated again in the model. `TUpdateLink` excludes `id`, `userPhone`, `createdAt`, and `updatedAt`, and the mobile link service strips those fields before sending an update.
 
+## API error responses
+
+All API errors use one JSON shape:
+
+```json
+{
+  "error": "NotFound",
+  "message": "Route not found",
+  "requestId": "8f7c1e0a-2b4d-4a6e-9c3f-1d2e3f4a5b6c"
+}
+```
+
+`error` is a stable code, `message` is safe to show to the user, and `requestId` matches the `X-Request-Id` header and server logs. Validation errors add `details` with `path` and `message`. Rate-limited responses add `retryAfter` seconds.
+
+| Code                  | Status | Meaning                                               |
+| --------------------- | ------ | ----------------------------------------------------- |
+| `BadRequest`          | 400    | Invalid input or malformed JSON.                      |
+| `Unauthorized`        | 401    | Missing, invalid, expired, or revoked authentication. |
+| `NotFound`            | 404    | Unknown route or missing record.                      |
+| `PayloadTooLarge`     | 413    | Request body exceeds the limit.                       |
+| `UnprocessableEntity` | 422    | Syntactically valid but unprocessable input.          |
+| `TooManyRequests`     | 429    | Rate limit exceeded; see `retryAfter`.                |
+| `ValidationError`     | 400    | Zod validation failure with `details`.                |
+| `InternalServerError` | 500    | Unexpected failure; details stay in server logs.      |
+| `BadGateway`          | 502    | Upstream metadata fetch failed.                       |
+| `ServiceUnavailable`  | 503    | Temporary dependency or authentication outage.        |
+| `GatewayTimeout`      | 504    | Upstream metadata fetch timed out.                    |
+
+In production, 500 responses always return `Internal Server Error`; the full error and request ID are logged server-side. Unknown routes return JSON 404. Missing records return 404, while missing payloads return 400. `GET /api/verify-session` returns 200 with `valid: false` for invalid, expired, revoked, or malformed tokens, 401 when the `Authorization` header is missing or not Bearer, and 404 when a valid token belongs to a deleted user.
+
 ## Rate limits and abuse controls
 
 Auth and metadata routes use an in-memory fixed-window limiter in `apps/api/src/middleware/rate-limit.ts`, configured by `apps/api/src/config/rate-limit.ts` and the `*_RATE_LIMIT_*`, `OTP_*`, and `VERIFY_CODE_*` variables in `apps/api/.env.example`.
@@ -182,7 +212,7 @@ docker compose -f apps/api/docker-compose.yml config
 | Build                 | `npm run api:build`                                    | TypeScript build plus Swagger generation.                                                                          |
 | Docker                | `docker compose -f apps/api/docker-compose.yml config` | Compose validation.                                                                                                |
 
-Current baseline: the mobile/library suite has 284 tests across 7 projects; the API has 223 tests across 19 suites with 98.7% statement, 92.89% branch, 100% function, and 98.76% line coverage. The pre-push hook runs the affected gate.
+Current baseline: the mobile/library suite has 284 tests across 7 projects; the API has 244 tests across 20 suites with 98.7% statement, 92.4% branch, 100% function, and 98.86% line coverage. The pre-push hook runs the affected gate.
 
 ## CI/CD
 

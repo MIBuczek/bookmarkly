@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import type {
   TAddLinkPayload,
+  TApiErrorResponse,
   TAddUser,
   TCreateLink,
   TDeleteLinkResponse,
@@ -103,6 +104,12 @@ const verifyCodePayload: TVerifyCodePayload = { phone: user.phone, otp: '123456'
 const addLinkPayload: TAddLinkPayload = { link: createLink };
 const updateSettingsPayload: TUpdateUserSettingsPayload = { settings: { appearance: 'dark' } };
 
+const apiErrorResponse: TApiErrorResponse = {
+  error: 'NotFound',
+  message: 'Route not found',
+  requestId: 'req-1',
+};
+
 const signUpResponse: TSignUpResponse = { message: 'registered', userId: user.id };
 const signInResponse: TSignInResponse = { message: 'sent', phone: user.phone };
 const verifyCodeResponse: TVerifyCodeResponse = { message: 'authenticated', user, token: 'jwt' };
@@ -119,6 +126,11 @@ describe('shared API contracts', () => {
   it('uses a runtime-agnostic notification wire value', () => {
     const statuses: TNotificationPermission[] = ['granted', 'denied', 'undetermined'];
     expect(statuses).toContain(settings.notification);
+  });
+
+  it('covers the stable API error response contract', () => {
+    expect(apiErrorResponse.error).toBe('NotFound');
+    expect(apiErrorResponse.requestId).toBe('req-1');
   });
 
   it('covers sign-up and sign-in payloads and responses', () => {
