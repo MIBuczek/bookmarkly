@@ -14,6 +14,7 @@
     "api:test:coverage": "nx run api:test --coverage --skip-nx-cache --coverageReporters=text-summary --coverageReporters=json-summary --coverageReporters=lcov",
     "api:lint": "nx run api:lint",
     "api:typecheck": "nx run api:typecheck",
+    "api:audit": "npm audit --omit=dev --workspace @bookmarkly/api --audit-level=high",
     "android": "nx run mobile:android",
     "ios": "nx run mobile:ios",
     "test": "nx run-many -t test",
@@ -82,6 +83,9 @@
     "node": ">=24 <25"
   },
   "overrides": {
+    "axios": "^1.22.0",
+    "follow-redirects": "^1.16.3",
+    "css-what": "^8.1.0",
     "react": "19.2.3",
     "react-native": "0.86.3",
     "expo-router": "~57.0.32",

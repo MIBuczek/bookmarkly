@@ -56,6 +56,18 @@ Do not change `EXPO_PUBLIC_API_URL` during this cutover. The production hostname
 
 4. Run the duplicate-phone audit and cleanup in [phone-uniqueness-migration.md](phone-uniqueness-migration.md). Every phone must have exactly one user document before the cutover.
 
+5. Run the dependency audit and record the result in the deployment record:
+
+   ```bash
+   npm run api:audit
+   ```
+
+   The gate fails on high or critical production findings. `npm audit --omit=dev` still lists dev-only packages because the workspace is hoisted, so cross-check any moderate finding against the production tree before accepting it:
+
+   ```bash
+   npm ls --omit=dev --workspace @bookmarkly/api --all --json
+   ```
+
 ## Rate limits
 
 The API ships with in-memory rate limits for auth and metadata. Defaults are documented in `apps/api/.env.example` and can be overridden with App Service settings:
