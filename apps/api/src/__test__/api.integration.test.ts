@@ -150,6 +150,38 @@ describe('API integration', () => {
       });
     });
 
+    it('writes a structured JSON request log with the request id', async () => {
+      const stdout = jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
+      const logged_app = create_app({ logging: true });
+
+      try {
+        const response = await request(logged_app).get('/api/health');
+
+        let entry: Record<string, unknown> | undefined;
+
+        for (let attempt = 0; attempt < 50 && !entry; attempt += 1) {
+          const line = stdout.mock.calls
+            .map((call) => String(call[0]))
+            .find((candidate) => candidate.includes('"event":"request"'));
+          entry = line ? JSON.parse(line) : undefined;
+
+          if (!entry) await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+
+        expect(entry).toMatchObject({
+          level: 'info',
+          event: 'request',
+          method: 'GET',
+          route: '/api/health',
+          status: 200,
+          requestId: response.headers['x-request-id'],
+        });
+        expect(JSON.stringify(entry)).not.toMatch(/authorization|cookie|otp/i);
+      } finally {
+        stdout.mockRestore();
+      }
+    });
+
     it('keeps the request id unique per request', async () => {
       const first = await request(app).get('/api/health');
       const second = await request(app).get('/api/health');

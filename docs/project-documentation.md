@@ -304,8 +304,9 @@ The CLI script reuses existing resources where possible and creates missing ones
 
 - Health: `GET https://<app-hostname>/api/health`.
 - Swagger: `GET https://<app-hostname>/api-docs/`.
-- Logs: App Service container logs and Log Analytics.
+- Logs: JSON lines on stdout, collected by App Service and queryable in Log Analytics.
 - Metrics: App Insights requests, dependencies, failures, and response times.
+- Tracing: `requestId` on every response header, log line, and error body. See [observability.md](observability.md) for log fields, KQL queries, and the alert commands.
 - Recommended alerts: health-check failure, 5xx rate above 5%, CPU above 80%, Cosmos DB 429 responses, and deployment failures.
 - Rollback: deploy the previous immutable image tag through the API Deploy workflow, or swap the previous App Service slot once slots are introduced.
 

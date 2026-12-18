@@ -1,4 +1,5 @@
 import twilio from 'twilio';
+import { record_event, track_exception } from 'config/telemetry';
 import { SentSmsResponse } from '../types/auth';
 import dotenv from 'dotenv';
 import debug from 'debug';
@@ -23,9 +24,12 @@ export async function sendSMS(phone: string, message: string): Promise<SentSmsRe
       to: phone,
       from: process.env.TWILIO_PHONE_NUMBER,
     });
+    record_event('otp.sent');
     return { success: true, messageId: result.sid };
   } catch (error) {
     log('SMS sending failed: %O', error);
+    record_event('otp.failed');
+    track_exception(new Error('Failed to send SMS'));
     throw new Error('Failed to send SMS');
   }
 }

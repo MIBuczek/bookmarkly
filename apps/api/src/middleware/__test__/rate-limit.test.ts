@@ -79,6 +79,39 @@ describe('rate-limit middleware', () => {
     });
   });
 
+  it('logs the limiter name without the phone number when a limit trips', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const stdout = jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    try {
+      const limiter = createRateLimiter({
+        name: 'unit-log',
+        windowMs: 60_000,
+        limit: 1,
+        keyGenerator: phoneKeyGenerator,
+      });
+
+      limiter(makeRequest({ body: { phone: '+48123123123' } }), makeResponse(), jest.fn());
+      limiter(makeRequest({ body: { phone: '+48123123123' } }), makeResponse(), jest.fn());
+
+      const entry = stdout.mock.calls
+        .map((call) => String(call[0]))
+        .filter((line) => line.includes('rate_limit.exceeded'))
+        .map((line) => JSON.parse(line))[0];
+
+      expect(entry).toMatchObject({
+        level: 'warn',
+        event: 'rate_limit.exceeded',
+        limiter: 'unit-log',
+        requestId: 'req-test',
+      });
+      expect(JSON.stringify(entry)).not.toContain('48123123123');
+    } finally {
+      stdout.mockRestore();
+    }
+  });
+
   it('resets the window after it expires', () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-01-01T00:00:00Z'));

@@ -4,6 +4,8 @@ import debug from 'debug';
 import type { TApiErrorCode, TApiErrorResponse } from '@bookmarkly/shared/types';
 import { ValidationError } from 'utils/validation';
 import { get_request_id } from 'middleware/request-id';
+import { track_exception } from 'config/telemetry';
+import { log_error, log_event } from 'utils/log';
 
 const log = debug('app:error-handler');
 
@@ -95,9 +97,14 @@ export const global_error_handler = (
     err instanceof Error && process.env.NODE_ENV === 'development' ? err.stack : undefined;
 
   if (status >= 500) {
-    console.error(`[${requestId}] Unhandled API error (${status})`, err);
+    log_error('request_failed', err, { requestId, status, code });
+
+    if (err instanceof Error) {
+      track_exception(err, { requestId, code });
+    }
   } else {
     log('Request failed status=%d code=%s requestId=%s', status, code, requestId, err);
+    log_event('warn', 'request_failed', { requestId, status, code });
   }
 
   const body: TApiErrorResponse = {

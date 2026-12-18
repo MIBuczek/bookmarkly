@@ -1,5 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { get_request_id } from 'middleware/request-id';
+import { record_event } from 'config/telemetry';
+import { log_event } from 'utils/log';
 import debug from 'debug';
 
 const log = debug('app:rate-limit');
@@ -70,7 +72,13 @@ export const createRateLimiter = (options: TRateLimitOptions) => {
     const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
 
     if (bucket.count >= options.limit) {
-      log('rate limit hit name=%s key=%s retryAfter=%ds', options.name, key, retryAfter);
+      log('rate limit hit name=%s retryAfter=%ds', options.name, retryAfter);
+      log_event('warn', 'rate_limit.exceeded', {
+        limiter: options.name,
+        requestId: get_request_id(res),
+        retryAfter,
+      });
+      record_event('rate_limit.exceeded', { limiter: options.name });
       res.setHeader('Retry-After', String(retryAfter));
       res.setHeader('RateLimit-Limit', String(options.limit));
       res.setHeader('RateLimit-Remaining', '0');

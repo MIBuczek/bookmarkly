@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import debug from 'debug';
 import { sendSMS } from 'config/twilio';
+import { record_event } from 'config/telemetry';
 import { enforceOtpSendLimit } from 'middleware/otp-rate-limit';
 import { generateToken, isValidPhoneNumber, MAX_ATTEMPTS, verifyToken } from 'utils/auth-helpers';
 import { SingInRequest, SingUpRequest, VerifyCodeRequest } from 'types/requests';
@@ -91,6 +92,8 @@ export const sign_up = async (req: SingUpRequest, res: Response): Promise<void> 
     throw error;
   }
 
+  record_event('auth.sign_up', { new_user: created });
+
   const response: TSignUpResponse = {
     message: 'Registration request accepted. OTP sent successfully to your phone',
     userId: savedUser.id,
@@ -138,6 +141,8 @@ export const sing_in = async (req: SingInRequest, res: Response): Promise<void> 
     log('Sign-in requested for a phone without a user');
   }
 
+  record_event('auth.sign_in', { known_user: Boolean(user) });
+
   const response: TSignInResponse = {
     message: 'If this phone number is registered, a verification code has been sent.',
     phone,
@@ -177,17 +182,23 @@ export const verify_code = async function (req: VerifyCodeRequest, res: Response
   const otpRecord = await otpModel.findActiveByPhone(phone);
 
   if (!otpRecord) {
+    record_event('auth.verify_failure', { reason: 'no_active_otp' });
     throw createError(401, 'No active OTP found');
   }
 
   if (otpRecord.attempts >= MAX_ATTEMPTS) {
     await otpModel.delete(otpRecord.id, phone);
+    record_event('auth.verify_failure', { reason: 'attempts_exceeded' });
     throw createError(401, 'Maximum verification attempts exceeded. Please request a new OTP.');
   }
 
   if (!otpMatches(otp, otpRecord.otpHash)) {
     otpRecord.attempts += 1;
     await otpModel.update(otpRecord.id, phone, otpRecord);
+    record_event('auth.verify_failure', {
+      reason: 'invalid_otp',
+      attempts_remaining: MAX_ATTEMPTS - otpRecord.attempts,
+    });
     throw createError(
       401,
       `Invalid OTP - ${MAX_ATTEMPTS - otpRecord.attempts} attempts remaining.`
@@ -199,10 +210,12 @@ export const verify_code = async function (req: VerifyCodeRequest, res: Response
   const user = await userModel.findByPhone(phone);
 
   if (!user) {
+    record_event('auth.verify_failure', { reason: 'user_missing' });
     throw createError(404, 'User not found');
   }
 
   const token = generateToken(user);
+  record_event('auth.verify_success');
 
   const response: TVerifyCodeResponse = {
     message: 'Successfully authenticated',

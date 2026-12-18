@@ -4,6 +4,8 @@ import debug from 'debug';
 import { closeDatabase, createDatabaseAndContainer } from 'config/cosmo';
 import { register_shutdown_handlers } from 'shutdown';
 import { create_app } from 'app';
+import { flush_telemetry, init_telemetry } from 'config/telemetry';
+import { log_error, log_event } from 'utils/log';
 import path from 'path';
 import fs from 'fs';
 
@@ -14,6 +16,8 @@ if (!process.env.JWT_SECRET) {
   console.error('FATAL ERROR: JWT_SECRET is not defined.');
   process.exit(1);
 }
+
+init_telemetry();
 
 const port = process.env.PORT ?? 3000;
 
@@ -46,11 +50,17 @@ async function startServer(): Promise<void> {
 
     register_shutdown_handlers({
       server,
-      close: closeDatabase,
+      close: async () => {
+        await closeDatabase();
+        flush_telemetry();
+      },
       exit: (code) => process.exit(code),
     });
+
+    log_event('info', 'server_started', { port });
   } catch (error) {
     serverDebug('Failed to start server due to database error', error);
+    log_error('server_start_failed', error);
     process.exit(1);
   }
 }
