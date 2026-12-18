@@ -1,5 +1,7 @@
 import { API_URLS, axiosInstance } from './utils';
-import { TCreateLink, TGeneratedMetadataLink, TLink, TUpdateLink } from '@bookmarkly/shared/types';
+import { TCreateLink, TGeneratedMetadataLink, TLink, TLinksResponse, TUpdateLink } from '@bookmarkly/shared/types';
+
+const LINKS_PAGE_SIZE = 100;
 
 const UPDATE_FIELDS = [
   'url',
@@ -35,8 +37,23 @@ const generateMetadata = async (url: string): Promise<{ data: TGeneratedMetadata
 
 const getAllLink = async (): Promise<{ links: TLink[]; count: number }> => {
   try {
-    const response = await axiosInstance.get(API_URLS.LINKS_URL);
-    return response.data;
+    const links: TLink[] = [];
+    let continuationToken: string | null = null;
+
+    do {
+      const response = await axiosInstance.get(API_URLS.LINKS_URL, {
+        params: {
+          limit: LINKS_PAGE_SIZE,
+          ...(continuationToken ? { continuationToken } : {}),
+        },
+      });
+      const page = response.data as TLinksResponse;
+
+      links.push(...page.links);
+      continuationToken = page.continuationToken ?? null;
+    } while (continuationToken);
+
+    return { links, count: links.length };
   } catch (e) {
     throw new Error('[getAllLink] ' + JSON.stringify(e));
   }

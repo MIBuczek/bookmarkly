@@ -1,9 +1,15 @@
-import { Container, Resource } from '@azure/cosmos';
+import { Container, FeedOptions, Resource } from '@azure/cosmos';
 import isURL from 'validator/lib/isURL';
 import createError from 'http-errors';
 import { linksContainer } from 'config/cosmo';
 import type { TLink, TNewLink, TUpdateLink } from '@bookmarkly/shared/types';
-import { linkUpdateSchema, toValidationDetails, ValidationError } from 'utils/validation';
+import {
+  linkUpdateSchema,
+  LINKS_PAGE_SIZE_DEFAULT,
+  toValidationDetails,
+  ValidationError,
+} from 'utils/validation';
+import { etag_of, is_precondition_failed } from 'utils/concurrency';
 
 /**
  * @swagger
@@ -198,11 +204,14 @@ class LinkModel {
   /**
    * Updates an existing link record with the provided data.
    *
+   * The replace is conditional on the ETag read a moment earlier, so a link that
+   * changed in between fails with 409 instead of silently overwriting the change.
+   *
    * @param {string} id - The unique identifier of the link to update.
    * @param {string} userPhone - The phone number associated with the link.
    * @param {Partial<ILink>} updateData - An object containing the fields with updated values.
    * @return {Promise<ILink>} A promise that resolves to the updated link resource.
-   * @throws {Error} If the link with the given id and userPhone does not exist.
+   * @throws {Error} If the link with the given id and userPhone does not exist, or if it changed concurrently.
    */
   async update(
     id: string,
@@ -228,9 +237,24 @@ class LinkModel {
       userPhone: existingItem.userPhone,
     };
 
-    const { resource } = await this.container.item(id, userPhone).replace(updatedItem);
+    const etag = etag_of(existingItem);
 
-    return resource;
+    try {
+      const { resource } = await this.container
+        .item(id, userPhone)
+        .replace(
+          updatedItem,
+          etag ? { accessCondition: { type: 'IfMatch', condition: etag } } : undefined
+        );
+
+      return resource;
+    } catch (error) {
+      if (is_precondition_failed(error)) {
+        throw createError(409, 'Link changed since it was read. Reload it and retry.');
+      }
+
+      throw error;
+    }
   }
 
   /**
@@ -246,37 +270,38 @@ class LinkModel {
   }
 
   /**
-   * Fetches an item from the database based on the provided URL.
+   * Retrieves one page of links for a user, newest first.
    *
-   * @param {string} url - The URL to search for in the database.
-   * @return {Promise<ILink | undefined>} A promise that resolves to the item matching the URL, or undefined if no item is found.
-   */
-  async findByUrl(url: string) {
-    const querySpec = {
-      query: 'SELECT * FROM c WHERE c.url = @url',
-      parameters: [{ name: '@url', value: url }],
-    };
-    const { resources } = await this.container.items
-      .query<ILink>(querySpec, { partitionKey: url })
-      .fetchAll();
-    return resources[0];
-  }
-
-  /**
-   * Retrieves all items associated with a specific user, identified by their phone number.
+   * The query is scoped to the user's partition and bounded by `limit`, so large
+   * collections are read one page at a time instead of with a full scan.
    *
    * @param {string} userPhone - The phone number of the user whose items are to be retrieved.
-   * @return {Promise<ILink[]>} A promise that resolves to an array of items associated with the user, ordered by creation date in descending order.
+   * @param {object} [options] - Page size and the continuation token returned by the previous page.
+   * @return {Promise<{ links: ILink[]; continuationToken: string | null }>} The page and the token for the next one, or null on the last page.
    */
-  async findAllByUser(userPhone: string): Promise<ILink[]> {
+  async findAllByUser(
+    userPhone: string,
+    options: { limit?: number; continuationToken?: string } = {}
+  ): Promise<{ links: ILink[]; continuationToken: string | null }> {
     const querySpec = {
       query: 'SELECT * FROM c WHERE c.userPhone = @phone ORDER BY c.createdAt DESC',
       parameters: [{ name: '@phone', value: userPhone }],
     };
-    const { resources } = await this.container.items
-      .query<ILink>(querySpec, { partitionKey: userPhone })
-      .fetchAll();
-    return resources;
+
+    const feedOptions: FeedOptions = {
+      partitionKey: userPhone,
+      maxItemCount: options.limit ?? LINKS_PAGE_SIZE_DEFAULT,
+    };
+
+    if (options.continuationToken) {
+      feedOptions.continuationToken = options.continuationToken;
+    }
+
+    const { resources, continuationToken } = await this.container.items
+      .query<ILink>(querySpec, feedOptions)
+      .fetchNext();
+
+    return { links: resources, continuationToken: continuationToken ?? null };
   }
 }
 

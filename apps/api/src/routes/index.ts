@@ -17,6 +17,7 @@ import { rateLimitConfig } from 'config/rate-limit';
 import {
   createLinkRequestSchema,
   linkIdParamSchema,
+  linksQuerySchema,
   metadataRequestSchema,
   signInRequestSchema,
   signUpRequestSchema,
@@ -387,20 +388,41 @@ router.post(
  * @openapi
  * /api/links:
  *   get:
- *     summary: Retrieve all user links
+ *     summary: Retrieve one page of user links
+ *     description: Returns links newest first, scoped to the authenticated user's partition. Pass the returned continuationToken to fetch the next page; a null token means this was the last page.
  *     tags: [Links]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+ *         description: Maximum number of links in the page.
+ *       - in: query
+ *         name: continuationToken
+ *         required: false
+ *         schema: { type: string, maxLength: 4096 }
+ *         description: Token from the previous page. Omit it to start from the newest link.
  *     responses:
  *       200:
- *         description: List of links
+ *         description: One page of links
  *         content:
  *           application/json:
  *             schema:
  *               type: object
+ *               required: [count, links, continuationToken]
  *               properties:
- *                 count: { type: number }
+ *                 count: { type: number, example: 20 }
  *                 links: { type: array, items: { $ref: '#/components/schemas/Link' } }
+ *                 continuationToken:
+ *                   type: string
+ *                   nullable: true
+ *                   description: Token for the next page, or null when this is the last page.
+ *       400:
+ *         description: Invalid limit or continuation token
+ *       401:
+ *         description: Missing or invalid bearer token
  *   post:
  *     summary: Create a new link
  *     tags: [Links]
@@ -426,7 +448,7 @@ router.post(
  *                 message: { type: string }
  *                 data: { $ref: '#/components/schemas/Link' }
  */
-router.get('/links', verify_jwt, catch_async(get_links));
+router.get('/links', verify_jwt, validate({ query: linksQuerySchema }), catch_async(get_links));
 
 /**
  * @openapi
@@ -502,6 +524,13 @@ router.post(
  *                 data: { $ref: '#/components/schemas/Link' }
  *       400:
  *         description: Validation error
+ *       404:
+ *         description: Link not found
+ *       409:
+ *         description: The link changed since it was read; reload it and retry
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
  *   delete:
  *     summary: Delete a link
  *     tags: [Links]

@@ -88,12 +88,16 @@ All routes are mounted under `/api`.
 | `GET`    | `/api/verify-session`    | Bearer | Validate the current JWT and return the user.            |
 | `PATCH`  | `/api/user-settings`     | Bearer | Merge user settings.                                     |
 | `POST`   | `/api/generate-metadata` | Bearer | Fetch preview metadata for a URL.                        |
-| `GET`    | `/api/links`             | Bearer | List the current user's links.                           |
+| `GET`    | `/api/links`             | Bearer | List one page of the current user's links.               |
 | `POST`   | `/api/links`             | Bearer | Create a link for the current user.                      |
 | `PATCH`  | `/api/links/:id`         | Bearer | Update one of the current user's links.                  |
 | `DELETE` | `/api/links/:id`         | Bearer | Delete one of the current user's links.                  |
 
 The authenticated routes derive the user's phone from the JWT; clients do not send `userPhone` for create or update operations.
+
+`GET /api/links` is cursor-paginated: it returns links newest first, accepts `limit` (1-100, default 20) and `continuationToken`, and answers with `{ count, links, continuationToken }` where `count` is the size of this page and a `null` token marks the last page. Pass the token back unchanged; it is opaque and URL-encoded on the wire.
+
+Link updates and settings updates use Cosmos ETags. The API reads the document, then replaces it with `IfMatch` on the ETag it just read. If another writer changed the document in between, Cosmos answers `412` and the API returns `409 Conflict` so the client can reload and retry instead of silently overwriting the other change.
 
 New users use their phone number as the Cosmos document `id`, so a second create for the same phone fails atomically. Sign-up reads first, creates if absent, and resolves a concurrent `409` by returning the winner. It is idempotent for an existing phone: the profile is unchanged and a new OTP is sent instead of a `409`. If OTP creation or SMS delivery fails, sign-up deletes the OTP and deletes the user only when this request created it. Existing UUID-based users remain compatible. See [phone-uniqueness-migration.md](phone-uniqueness-migration.md) for the duplicate audit and cleanup procedure.
 

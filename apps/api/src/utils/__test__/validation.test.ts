@@ -3,6 +3,9 @@ import {
   linkCreateSchema,
   linkIdParamSchema,
   linkUpdateSchema,
+  linksQuerySchema,
+  LINKS_PAGE_SIZE_DEFAULT,
+  LINKS_PAGE_SIZE_MAX,
   metadataRequestSchema,
   signInRequestSchema,
   signUpRequestSchema,
@@ -102,6 +105,29 @@ describe('request validation schemas', () => {
     expect(linkUpdateSchema.safeParse({ id: 'link-1' }).success).toBe(false);
     expect(updateLinkRequestSchema.safeParse({ link: { id: 'link-1' } }).success).toBe(false);
     expect(createLinkRequestSchema.safeParse({ link }).success).toBe(true);
+  });
+
+  it('defaults and bounds the links page size', () => {
+    expect(linksQuerySchema.parse({})).toEqual({ limit: LINKS_PAGE_SIZE_DEFAULT });
+    expect(linksQuerySchema.parse({ limit: '5' })).toEqual({ limit: 5 });
+    expect(linksQuerySchema.parse({ limit: String(LINKS_PAGE_SIZE_MAX) })).toEqual({
+      limit: LINKS_PAGE_SIZE_MAX,
+    });
+    expect(linksQuerySchema.safeParse({ limit: '0' }).success).toBe(false);
+    expect(linksQuerySchema.safeParse({ limit: String(LINKS_PAGE_SIZE_MAX + 1) }).success).toBe(
+      false
+    );
+    expect(linksQuerySchema.safeParse({ limit: '2.5' }).success).toBe(false);
+    expect(linksQuerySchema.safeParse({ limit: 'many' }).success).toBe(false);
+  });
+
+  it('accepts an opaque continuation token and rejects an empty one', () => {
+    expect(linksQuerySchema.parse({ continuationToken: 'abc123' })).toEqual({
+      limit: LINKS_PAGE_SIZE_DEFAULT,
+      continuationToken: 'abc123',
+    });
+    expect(linksQuerySchema.safeParse({ continuationToken: '' }).success).toBe(false);
+    expect(linksQuerySchema.safeParse({ continuationToken: 'x'.repeat(4097) }).success).toBe(false);
   });
 
   it('requires a metadata URL and a non-empty link id', () => {
