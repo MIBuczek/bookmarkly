@@ -40,21 +40,23 @@ describe('Verify JWT Middleware', () => {
     process.env = originalEnv;
   });
 
-  it('should return 401 if Authorization header is missing', async () => {
+  it('passes a 401 to the error handler if Authorization header is missing', async () => {
     await verify_jwt(mockRequest, mockResponse as Response, nextFunction);
 
-    expect(mockResponse.status).toHaveBeenCalledWith(401);
-    expect(mockResponse.json).toHaveBeenCalledWith({ message: 'Authentication required' });
-    expect(nextFunction).not.toHaveBeenCalled();
+    expect(nextFunction).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 401, message: 'Authentication required' })
+    );
+    expect(mockResponse.status).not.toHaveBeenCalled();
   });
 
-  it('should return 401 if Authorization header does not start with Bearer', async () => {
+  it('passes a 401 to the error handler if Authorization header does not start with Bearer', async () => {
     mockRequest.headers.authorization = 'Basic basic-token';
 
     await verify_jwt(mockRequest, mockResponse as Response, nextFunction);
 
-    expect(mockResponse.status).toHaveBeenCalledWith(401);
-    expect(nextFunction).not.toHaveBeenCalled();
+    expect(nextFunction).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 401, message: 'Authentication required' })
+    );
   });
 
   it('should throw an error if JWT_SECRET is missing at module load', () => {
@@ -71,7 +73,7 @@ describe('Verify JWT Middleware', () => {
     process.env.JWT_SECRET = originalSecret;
   });
 
-  it('should return 401 if token is invalid or expired', async () => {
+  it('passes a 401 to the error handler if token is invalid or expired', async () => {
     mockRequest.headers.authorization = 'Bearer invalid-token';
     (verify as jest.Mock).mockImplementation(() => {
       throw new Error('invalid token');
@@ -79,8 +81,9 @@ describe('Verify JWT Middleware', () => {
 
     await verify_jwt(mockRequest, mockResponse as Response, nextFunction);
 
-    expect(mockResponse.status).toHaveBeenCalledWith(401);
-    expect(mockResponse.json).toHaveBeenCalledWith({ message: 'Invalid or expired token' });
+    expect(nextFunction).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 401, message: 'Invalid or expired token' })
+    );
     expect(userModel.findByPhone).not.toHaveBeenCalled();
   });
 
@@ -90,10 +93,10 @@ describe('Verify JWT Middleware', () => {
 
     await verify_jwt(mockRequest, mockResponse as Response, nextFunction);
 
-    expect(mockResponse.status).toHaveBeenCalledWith(401);
-    expect(mockResponse.json).toHaveBeenCalledWith({ message: 'Invalid or expired token' });
+    expect(nextFunction).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 401, message: 'Invalid or expired token' })
+    );
     expect(userModel.findByPhone).not.toHaveBeenCalled();
-    expect(nextFunction).not.toHaveBeenCalled();
   });
 
   it('should call next and attach decoded token to request if valid', async () => {
@@ -114,7 +117,7 @@ describe('Verify JWT Middleware', () => {
     );
     expect(userModel.findByPhone).toHaveBeenCalledWith(phone);
     expect(mockRequest.jwt_encoded).toEqual(mockPayload);
-    expect(nextFunction).toHaveBeenCalled();
+    expect(nextFunction).toHaveBeenCalledWith();
   });
 
   it('should reject a token whose version no longer matches the user after revocation', async () => {
@@ -124,9 +127,9 @@ describe('Verify JWT Middleware', () => {
 
     await verify_jwt(mockRequest, mockResponse as Response, nextFunction);
 
-    expect(mockResponse.status).toHaveBeenCalledWith(401);
-    expect(mockResponse.json).toHaveBeenCalledWith({ message: 'Invalid or expired token' });
-    expect(nextFunction).not.toHaveBeenCalled();
+    expect(nextFunction).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 401, message: 'Invalid or expired token' })
+    );
   });
 
   it('should reject a token when the user no longer exists', async () => {
@@ -136,21 +139,23 @@ describe('Verify JWT Middleware', () => {
 
     await verify_jwt(mockRequest, mockResponse as Response, nextFunction);
 
-    expect(mockResponse.status).toHaveBeenCalledWith(401);
-    expect(nextFunction).not.toHaveBeenCalled();
+    expect(nextFunction).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 401, message: 'Invalid or expired token' })
+    );
   });
 
-  it('should return 503 if the user lookup fails', async () => {
+  it('should pass 503 to the error handler if the user lookup fails', async () => {
     mockRequest.headers.authorization = 'Bearer valid-token';
     (verify as jest.Mock).mockReturnValue({ phone, userId: 'user-1', version: 1 });
     (userModel.findByPhone as jest.Mock).mockRejectedValue(new Error('Cosmos unavailable'));
 
     await verify_jwt(mockRequest, mockResponse as Response, nextFunction);
 
-    expect(mockResponse.status).toHaveBeenCalledWith(503);
-    expect(mockResponse.json).toHaveBeenCalledWith({
-      message: 'Authentication temporarily unavailable',
-    });
-    expect(nextFunction).not.toHaveBeenCalled();
+    expect(nextFunction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 503,
+        message: 'Authentication temporarily unavailable',
+      })
+    );
   });
 });

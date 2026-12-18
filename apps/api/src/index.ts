@@ -8,7 +8,8 @@ import dotenv from 'dotenv';
 import debug from 'debug';
 import app_router from 'routes';
 import { createDatabaseAndContainer } from 'config/cosmo';
-import { global_error_handler } from 'middleware/error-handler';
+import { global_error_handler, not_found_handler } from 'middleware/error-handler';
+import { request_id } from 'middleware/request-id';
 import path from 'path';
 import fs from 'fs';
 
@@ -50,17 +51,20 @@ if (process.env.NODE_ENV === 'production') {
 // Also attaches the logger middleware to the application router, which logs all incoming requests to the console.
 // The global error handler is attached to the application as the last middleware to catch all errors and send a formatted response.
 // See https://expressjs.com/en/guide/using-middleware.html for more information about middleware in Express.js./
+app.use(request_id);
 app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use('/api', app_router);
-app.use(global_error_handler);
 
 if (swaggerSpec) {
   app.use('/api-docs', swaggerUi.serve);
   app.get('/api-docs', swaggerUi.setup(swaggerSpec));
 }
+
+app.use(not_found_handler);
+app.use(global_error_handler);
 
 async function startServer(): Promise<void> {
   try {

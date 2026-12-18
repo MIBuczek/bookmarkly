@@ -181,7 +181,10 @@ describe('UserModel', () => {
         read: jest.fn().mockResolvedValue({ resource: null }),
       });
 
-      await expect(userModel.update_settings('id', 'phone', {})).rejects.toThrow('User not found');
+      await expect(userModel.update_settings('id', 'phone', {})).rejects.toMatchObject({
+        status: 404,
+        message: 'User not found',
+      });
     });
   });
 

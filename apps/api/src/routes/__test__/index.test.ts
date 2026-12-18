@@ -1,8 +1,10 @@
 import express from 'express';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
+import createError from 'http-errors';
 import appRouter from '../index';
-import { global_error_handler } from 'middleware/error-handler';
+import { global_error_handler, not_found_handler } from 'middleware/error-handler';
+import { request_id } from 'middleware/request-id';
 import userModel from 'models/user.model';
 import linkModel from 'models/link.model';
 import otpModel from 'models/otp.model';
@@ -11,8 +13,10 @@ import { JWT_AUDIENCE, JWT_ISSUER } from 'utils/auth-helpers';
 import { resetRateLimits } from 'middleware/rate-limit';
 
 const app = express();
+app.use(request_id);
 app.use(express.json());
 app.use('/api', appRouter);
+app.use(not_found_handler);
 app.use(global_error_handler);
 
 jest.mock('url-metadata', () => ({ __esModule: true, default: jest.fn() }));
@@ -99,11 +103,42 @@ describe('API routes', () => {
     expect(response.body).toEqual({ status: 'ok' });
   });
 
+  it('returns a JSON 404 with a request id for unknown routes', async () => {
+    const response = await request(app).get('/api/does-not-exist');
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      error: 'NotFound',
+      message: 'Route not found',
+      requestId: expect.any(String),
+    });
+    expect(response.headers['x-request-id']).toBe(response.body.requestId);
+  });
+
+  it('returns a stable 400 for malformed JSON', async () => {
+    const response = await request(app)
+      .post('/api/sign-in')
+      .set('Content-Type', 'application/json')
+      .send('{"phone":');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: 'BadRequest',
+      message: 'Malformed JSON request body',
+      requestId: expect.any(String),
+    });
+  });
+
   it('protects the links collection with JWT authentication', async () => {
     const response = await request(app).get('/api/links');
 
     expect(response.status).toBe(401);
-    expect(response.body).toEqual({ message: 'Authentication required' });
+    expect(response.body).toEqual({
+      error: 'Unauthorized',
+      message: 'Authentication required',
+      requestId: expect.any(String),
+    });
+    expect(response.headers['x-request-id']).toBeDefined();
   });
 
   it('rejects a blocked metadata URL through the real route and error handler', async () => {
@@ -114,8 +149,9 @@ describe('API routes', () => {
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({
-      error: 'BadRequestError',
+      error: 'BadRequest',
       message: 'URL resolves to a blocked address',
+      requestId: expect.any(String),
     });
   });
 
@@ -342,6 +378,85 @@ describe('API routes', () => {
     expect(linkModel.update).not.toHaveBeenCalled();
   });
 
+  it('returns 400 when the create-link body has no link', async () => {
+    const response = await request(app)
+      .post('/api/links')
+      .set('Authorization', `Bearer ${tokenFor()}`)
+      .send({});
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: 'ValidationError',
+      requestId: expect.any(String),
+      details: [{ path: 'link' }],
+    });
+    expect(linkModel.create).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when the update-link body has no link', async () => {
+    const response = await request(app)
+      .patch('/api/links/link-1')
+      .set('Authorization', `Bearer ${tokenFor()}`)
+      .send({});
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: 'ValidationError',
+      requestId: expect.any(String),
+      details: [{ path: 'link' }],
+    });
+    expect(linkModel.update).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when the user-settings body has no settings', async () => {
+    const response = await request(app)
+      .patch('/api/user-settings')
+      .set('Authorization', `Bearer ${tokenFor()}`)
+      .send({});
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: 'ValidationError',
+      requestId: expect.any(String),
+      details: [{ path: 'settings' }],
+    });
+    expect(userModel.update_settings).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 when a link update targets a missing record', async () => {
+    (linkModel.update as jest.Mock).mockRejectedValue(createError(404, 'Link not found'));
+
+    const response = await request(app)
+      .patch('/api/links/missing-link')
+      .set('Authorization', `Bearer ${tokenFor()}`)
+      .send({ link: { title: 'Updated' } });
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      error: 'NotFound',
+      message: 'Link not found',
+      requestId: expect.any(String),
+    });
+  });
+
+  it('returns 404 when user settings are updated for a missing user', async () => {
+    (userModel.findByPhone as jest.Mock)
+      .mockResolvedValueOnce({ id: 'user-1', phone, tokenVersion: 0 })
+      .mockResolvedValueOnce(null);
+
+    const response = await request(app)
+      .patch('/api/user-settings')
+      .set('Authorization', `Bearer ${tokenFor()}`)
+      .send({ settings: { appearance: 'dark' } });
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      error: 'NotFound',
+      message: 'User not found',
+      requestId: expect.any(String),
+    });
+  });
+
   it('rejects a token without the expected issuer and audience', async () => {
     const token = jwt.sign({ userId: 'user-1', phone, version: 0 }, process.env.JWT_SECRET!);
 
@@ -351,7 +466,11 @@ describe('API routes', () => {
       .send({ url: 'https://example.com' });
 
     expect(response.status).toBe(401);
-    expect(response.body).toEqual({ message: 'Invalid or expired token' });
+    expect(response.body).toEqual({
+      error: 'Unauthorized',
+      message: 'Invalid or expired token',
+      requestId: expect.any(String),
+    });
   });
 
   it('rejects a token signed with a disallowed algorithm', async () => {
@@ -367,7 +486,11 @@ describe('API routes', () => {
       .send({ url: 'https://example.com' });
 
     expect(response.status).toBe(401);
-    expect(response.body).toEqual({ message: 'Invalid or expired token' });
+    expect(response.body).toEqual({
+      error: 'Unauthorized',
+      message: 'Invalid or expired token',
+      requestId: expect.any(String),
+    });
   });
 
   it('rejects a token whose version was revoked', async () => {
@@ -383,6 +506,10 @@ describe('API routes', () => {
       .send({ url: 'https://example.com' });
 
     expect(response.status).toBe(401);
-    expect(response.body).toEqual({ message: 'Invalid or expired token' });
+    expect(response.body).toEqual({
+      error: 'Unauthorized',
+      message: 'Invalid or expired token',
+      requestId: expect.any(String),
+    });
   });
 });

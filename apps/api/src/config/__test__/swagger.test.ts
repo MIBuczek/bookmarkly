@@ -16,6 +16,22 @@ describe('Swagger API contracts', () => {
     });
   });
 
+  it('documents the shared error response shape', () => {
+    const schema = spec.components.schemas.ErrorResponse;
+
+    expect(schema.required).toEqual(['error', 'message', 'requestId']);
+    expect(schema.properties.error.example).toBe('NotFound');
+    expect(schema.properties.details.items.required).toEqual(['path', 'message']);
+  });
+
+  it('documents the verify-session contract', () => {
+    const responses = spec.paths['/api/verify-session'].get.responses;
+
+    expect(responses['200']).toBeDefined();
+    expect(responses['401'].description).toContain('Bearer');
+    expect(responses['404']).toBeDefined();
+  });
+
   it('documents unauthenticated health checks', () => {
     expect(spec.paths['/api'].get.responses['200']).toBeDefined();
     expect(spec.paths['/api/health'].get.responses['200']).toBeDefined();

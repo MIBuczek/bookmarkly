@@ -1,5 +1,6 @@
 import { Container, Resource } from '@azure/cosmos';
 import isURL from 'validator/lib/isURL';
+import createError from 'http-errors';
 import { linksContainer } from 'config/cosmo';
 import type { TLink, TNewLink, TUpdateLink } from '@bookmarkly/shared/types';
 import { linkUpdateSchema, toValidationDetails, ValidationError } from 'utils/validation';
@@ -163,7 +164,7 @@ const validateLink = (data: INewLink) => {
   if (!data.url || !isURL(data.url)) errors.push('A valid URL address is required');
   if (data.title && data.title.length > 200) errors.push('Title is too long');
 
-  if (errors.length > 0) throw new Error(errors.join(', '));
+  if (errors.length > 0) throw createError(400, errors.join(', '));
 };
 
 /**
@@ -217,7 +218,7 @@ class LinkModel {
     const { resource: existingItem } = await this.container.item(id, userPhone).read<ILink>();
 
     if (!existingItem) {
-      throw new Error('Link not found');
+      throw createError(404, 'Link not found');
     }
 
     const updatedItem: ILink = {

@@ -1,13 +1,84 @@
 import { NextFunction, Request, Response } from 'express';
-import { isHttpError } from 'http-errors';
+import createError, { isHttpError } from 'http-errors';
 import debug from 'debug';
+import type { TApiErrorCode, TApiErrorResponse } from '@bookmarkly/shared/types';
 import { ValidationError } from 'utils/validation';
+import { get_request_id } from 'middleware/request-id';
 
 const log = debug('app:error-handler');
 
+const ERROR_CODES: Record<number, TApiErrorCode> = {
+  400: 'BadRequest',
+  401: 'Unauthorized',
+  403: 'Forbidden',
+  404: 'NotFound',
+  409: 'Conflict',
+  413: 'PayloadTooLarge',
+  422: 'UnprocessableEntity',
+  429: 'TooManyRequests',
+  500: 'InternalServerError',
+  502: 'BadGateway',
+  503: 'ServiceUnavailable',
+  504: 'GatewayTimeout',
+};
+
+const DOMAIN_NOT_FOUND_MESSAGES = new Set([
+  'Link not found',
+  'User not found',
+  'User no longer exists',
+]);
+
+const is_object = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const is_malformed_json = (err: unknown): boolean =>
+  err instanceof SyntaxError && is_object(err) && 'body' in err;
+
+const is_payload_too_large = (err: unknown): boolean =>
+  is_object(err) && err.type === 'entity.too.large';
+
+const is_cosmos_not_found = (err: unknown): boolean => {
+  if (!is_object(err)) return false;
+
+  return err.code === 404 || err.code === 'NotFound' || err.statusCode === 404;
+};
+
+const resolve_status = (err: unknown): number => {
+  if (is_malformed_json(err) || is_payload_too_large(err))
+    return is_payload_too_large(err) ? 413 : 400;
+  if (isHttpError(err)) return err.status;
+  if (is_cosmos_not_found(err)) return 404;
+  if (err instanceof Error && DOMAIN_NOT_FOUND_MESSAGES.has(err.message)) return 404;
+
+  if (is_object(err)) {
+    if (typeof err.status === 'number') return err.status;
+    if (typeof err.statusCode === 'number') return err.statusCode;
+  }
+
+  return 500;
+};
+
+const resolve_message = (err: unknown, status: number): string => {
+  if (is_malformed_json(err)) return 'Malformed JSON request body';
+  if (is_payload_too_large(err)) return 'Request body is too large';
+  if (!isHttpError(err) && is_cosmos_not_found(err)) return 'Resource not found';
+  if (status >= 500 && process.env.NODE_ENV === 'production') return 'Internal Server Error';
+
+  if (err instanceof Error) return err.message;
+  if (is_object(err) && 'message' in err) return String(err.message);
+
+  return 'Internal Server Error';
+};
+
+const resolve_code = (err: unknown, status: number): TApiErrorCode => {
+  if (err instanceof ValidationError) return 'ValidationError';
+  return ERROR_CODES[status] ?? (status >= 500 ? 'InternalServerError' : 'Error');
+};
+
 /**
  * Global error handling middleware.
- * Catches all errors thrown in the application and sends a formatted JSON response.
+ * Returns a stable JSON error shape with a request ID. Internal error messages
+ * are replaced with a generic response in production.
  */
 export const global_error_handler = (
   err: unknown,
@@ -15,39 +86,36 @@ export const global_error_handler = (
   res: Response,
   _next: NextFunction
 ) => {
-  log('Error caught by global handler:', err);
+  const status = resolve_status(err);
+  const requestId = get_request_id(res);
+  const message = resolve_message(err, status);
+  const code = resolve_code(err, status);
+  const details = err instanceof ValidationError ? err.details : undefined;
+  const stack =
+    err instanceof Error && process.env.NODE_ENV === 'development' ? err.stack : undefined;
 
-  if (err instanceof ValidationError) {
-    return res.status(400).json({
-      error: err.name,
-      message: err.message,
-      details: err.details,
-    });
+  if (status >= 500) {
+    console.error(`[${requestId}] Unhandled API error (${status})`, err);
+  } else {
+    log('Request failed status=%d code=%s requestId=%s', status, code, requestId, err);
   }
 
-  if (isHttpError(err)) {
-    return res.status(err.status).json({
-      error: err.name,
-      message: err.message,
-    });
-  }
+  const body: TApiErrorResponse = {
+    error: code,
+    message,
+    requestId,
+    ...(details && { details }),
+    ...(stack && { stack }),
+  };
 
-  const isErrorObject = typeof err === 'object' && err !== null;
-  const status =
-    isErrorObject && 'status' in err && typeof err.status === 'number' ? err.status : 500;
-  const message =
-    err instanceof Error
-      ? err.message
-      : isErrorObject && 'message' in err
-        ? String(err.message)
-        : 'Internal Server Error';
-  const stack = err instanceof Error ? err.stack : undefined;
+  res.status(status).json(body);
+};
 
-  res.status(status).json({
-    error: status === 500 ? 'InternalServerError' : 'Error',
-    message: message,
-    ...(process.env.NODE_ENV === 'development' && { stack }),
-  });
+/**
+ * Returns a JSON 404 for routes that do not match the API router.
+ */
+export const not_found_handler = (_req: Request, _res: Response, next: NextFunction): void => {
+  next(createError(404, 'Route not found'));
 };
 
 /**

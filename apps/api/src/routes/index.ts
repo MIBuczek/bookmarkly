@@ -270,7 +270,7 @@ router.post(
  * /api/verify-session:
  *   get:
  *     summary: Verify the current user session
- *     description: Checks the JWT signature, issuer, audience, expiry, and token version. Returns valid false when the token is expired or revoked.
+ *     description: Checks the JWT signature, issuer, audience, expiry, and token version. Returns 200 with valid false when the token is invalid, expired, revoked, or missing required claims.
  *     tags: [Auth]
  *     security:
  *       - bearerAuth: []
@@ -291,9 +291,9 @@ router.post(
  *                   type: string
  *                   nullable: true
  *       401:
- *         description: Token is missing, invalid, expired, or revoked.
+ *         description: Authorization header is missing or does not use the Bearer scheme.
  *       404:
- *         description: User associated with the token no longer exists.
+ *         description: User associated with a valid token no longer exists.
  */
 router.get('/verify-session', catch_async(verify_session));
 

@@ -15,6 +15,7 @@ const makeResponse = (): TMockResponse => {
   const finishHandlers: (() => void)[] = [];
   const res = {
     statusCode: 200,
+    locals: { requestId: 'req-test' },
     setHeader: jest.fn(),
     status: jest.fn((code: number) => {
       res.statusCode = code;
@@ -71,7 +72,11 @@ describe('rate-limit middleware', () => {
     expect(next).toHaveBeenCalledTimes(2);
     expect(third.status).toHaveBeenCalledWith(429);
     expect(third.setHeader).toHaveBeenCalledWith('Retry-After', '60');
-    expect(third.body).toMatchObject({ error: 'TooManyRequests', retryAfter: 60 });
+    expect(third.body).toMatchObject({
+      error: 'TooManyRequests',
+      requestId: 'req-test',
+      retryAfter: 60,
+    });
   });
 
   it('resets the window after it expires', () => {

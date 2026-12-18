@@ -19,10 +19,41 @@ Request and response contracts live in `libs/shared/types` and are imported by b
 
 `UserSettings.notification` is the Expo permission status string (`granted`, `denied`, or `undetermined`), not a boolean. The API model and Swagger schema use the same value, so the mobile sign-up payload round-trips without conversion.
 
-`TCreateLink` contains the client-supplied link fields. `userPhone`, `id`, and `createdAt` are server-owned and are not part of the create payload.
 `TCreateLink` contains the client-supplied link fields. `userPhone`, `id`, `createdAt`, and `updatedAt` are server-owned and are not part of create or update payloads. `TUpdateLink` therefore excludes all four fields; the mobile link service strips them before sending a partial update.
 
-Write endpoints validate their body and path params with Zod before the controller runs. Unknown keys are stripped, server-owned keys are rejected, and failures return HTTP 400 with `{ "error": "ValidationError", "message": "Invalid request payload", "details": [{ "path": "...", "message": "..." }] }`. Link updates are validated again in the model as a final defence. The Swagger request schemas and the runtime schemas cover the same fields.
+Write endpoints validate their body and path params with Zod before the controller runs. Unknown keys are stripped, server-owned keys are rejected, and failures return HTTP 400 with `{ "error": "ValidationError", "message": "Invalid request payload", "requestId": "...", "details": [{ "path": "...", "message": "..." }] }`. Link updates are validated again in the model as a final defence. The Swagger request schemas and the runtime schemas cover the same fields.
+
+## Error responses
+
+Every API error uses the same JSON shape:
+
+```json
+{
+  "error": "NotFound",
+  "message": "Route not found",
+  "requestId": "8f7c1e0a-2b4d-4a6e-9c3f-1d2e3f4a5b6c"
+}
+```
+
+`error` is a stable code for client branching, `message` is safe to display or log, and `requestId` matches the `X-Request-Id` response header and server logs. Validation errors add a `details` array with `path` and `message` entries. Rate-limited responses add `retryAfter` seconds.
+
+| Code                  | Status | Meaning                                                 |
+| --------------------- | ------ | ------------------------------------------------------- |
+| `BadRequest`          | 400    | Invalid input or malformed JSON.                        |
+| `Unauthorized`        | 401    | Missing, invalid, expired, or revoked authentication.   |
+| `Forbidden`           | 403    | Authenticated but not allowed.                          |
+| `NotFound`            | 404    | Unknown route or missing record.                        |
+| `Conflict`            | 409    | State conflict.                                         |
+| `PayloadTooLarge`     | 413    | Request body exceeds the limit.                         |
+| `UnprocessableEntity` | 422    | Syntactically valid but unprocessable input.            |
+| `TooManyRequests`     | 429    | Rate limit exceeded; see `retryAfter`.                  |
+| `ValidationError`     | 400    | Zod validation failure with `details`.                  |
+| `InternalServerError` | 500    | Unexpected server failure; details stay in server logs. |
+| `BadGateway`          | 502    | Upstream metadata fetch failed.                         |
+| `ServiceUnavailable`  | 503    | Temporary dependency or authentication outage.          |
+| `GatewayTimeout`      | 504    | Upstream metadata fetch timed out.                      |
+
+In production, 500 responses always return `Internal Server Error`; the full error and request ID are logged server-side. Unknown routes return JSON 404 instead of Express HTML. `GET /api/verify-session` returns 200 with `valid: false` for invalid, expired, revoked, or malformed tokens, 401 when the `Authorization` header is missing or not Bearer, and 404 when a valid token belongs to a deleted user.
 
 `POST /api/generate-metadata` only fetches public HTTP and HTTPS URLs on default ports. It rejects credentials, localhost, private/link-local/metadata addresses, and caps redirects, fetch time, and response size to limit SSRF and resource-exhaustion risk.
 
@@ -50,7 +81,7 @@ The API uses an in-memory fixed-window limiter in `apps/api/src/middleware/rate-
 | `METADATA_RATE_LIMIT_MAX`       | 30       | Metadata requests per IP and window.              |
 | `TRUST_PROXY`                   | 1        | Trusted proxy hops; `false` disables proxy trust. |
 
-The OTP cooldown and daily cap share one store across sign-up and sign-in and apply only when an OTP is actually sent. Verify-code limits count failed responses only, so a successful verification does not consume the failure budget. Limited requests return `429` with `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` headers and `{ error: 'TooManyRequests', message, retryAfter }`.
+The OTP cooldown and daily cap share one store across sign-up and sign-in and apply only when an OTP is actually sent. Verify-code limits count failed responses only, so a successful verification does not consume the failure budget. Limited requests return `429` with `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` headers and `{ error: 'TooManyRequests', message, requestId, retryAfter }`.
 
 Limits are per API process. A multi-instance deployment needs a shared store such as Redis; the current App Service deployment uses one instance.
 

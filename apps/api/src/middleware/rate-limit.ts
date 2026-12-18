@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import { get_request_id } from 'middleware/request-id';
 import debug from 'debug';
 
 const log = debug('app:rate-limit');
@@ -74,7 +75,12 @@ export const createRateLimiter = (options: TRateLimitOptions) => {
       res.setHeader('RateLimit-Limit', String(options.limit));
       res.setHeader('RateLimit-Remaining', '0');
       res.setHeader('RateLimit-Reset', String(Math.ceil(bucket.resetAt / 1000)));
-      res.status(429).json({ error: 'TooManyRequests', message, retryAfter });
+      res.status(429).json({
+        error: 'TooManyRequests',
+        message,
+        requestId: get_request_id(res),
+        retryAfter,
+      });
       return;
     }
 

@@ -223,15 +223,20 @@ export const verify_code = async function (req: VerifyCodeRequest, res: Response
  */
 export const verify_session = async (req: VerifyCodeRequest, res: Response): Promise<void> => {
   const authHeader = req.headers.authorization;
-  const token = authHeader && authHeader.split(' ')[1];
 
-  if (!token) {
-    throw createError(401, 'Token is required');
+  if (!authHeader?.startsWith('Bearer ')) {
+    throw createError(401, 'Bearer token is required');
   }
 
+  const token = authHeader.split(' ')[1];
   const decoded = verifyToken(token) as JWTVerified | null;
 
-  if (!decoded || typeof decoded === 'string' || typeof decoded.version !== 'number') {
+  if (
+    !decoded ||
+    typeof decoded === 'string' ||
+    typeof decoded.version !== 'number' ||
+    !decoded.phone
+  ) {
     const response: TVerifySessionResponse = {
       valid: false,
       token: null,
@@ -239,10 +244,6 @@ export const verify_session = async (req: VerifyCodeRequest, res: Response): Pro
     };
     res.status(200).json(response);
     return;
-  }
-
-  if (!decoded.phone) {
-    throw createError(404, 'Decoded verification phone is missing');
   }
 
   const user = await userModel.findByPhone(decoded.phone);

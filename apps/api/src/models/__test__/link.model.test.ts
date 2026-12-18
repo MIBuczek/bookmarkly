@@ -123,7 +123,10 @@ describe('LinkModel', () => {
         read: jest.fn().mockResolvedValue({ resource: null }),
       });
 
-      await expect(linkModel.update('id', 'phone', {})).rejects.toThrow('Link not found');
+      await expect(linkModel.update('id', 'phone', {})).rejects.toMatchObject({
+        status: 404,
+        message: 'Link not found',
+      });
     });
 
     it('should reject an invalid URL on update', async () => {
