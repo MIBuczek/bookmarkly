@@ -21,6 +21,15 @@ export const otpContainer = database.container('otps');
 export const linksContainer = database.container('links');
 
 /**
+ * Releases the Cosmos client and its connection pool.
+ *
+ * Called during shutdown so the process can exit without waiting for idle sockets.
+ */
+export async function closeDatabase(): Promise<void> {
+  await cosmosClient.dispose();
+}
+
+/**
  * Creates a database and two containers in a Cosmos DB account if they do not already exist.
  *
  * The method attempts to verify or create the specified database and two containers:

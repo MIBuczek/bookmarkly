@@ -36,6 +36,10 @@ Auth and metadata routes use `apps/api/src/middleware/rate-limit.ts` with config
 
 Write routes use the Zod schemas in `apps/api/src/utils/validation.ts` through `apps/api/src/middleware/validate.ts`. Unknown keys are stripped, server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, and `tokenVersion` are rejected, and failures return `{ error: 'ValidationError', message: 'Invalid request payload', requestId, details }`. Link updates are also validated in `link.model.ts`. Keep Swagger request schemas aligned with these runtime schemas.
 
+## API tests
+
+`apps/api/src/__test__` holds the integration layer: `api.integration.test.ts` builds the app with `create_app()` from `src/app.ts` and runs real routes, validation, rate limits, and error handling; `api-contract.test.ts` checks that Swagger documents every registered route and that its schemas match `@bookmarkly/shared/types`; `support/in-memory-cosmos.ts` is a deterministic container double that enforces partition scoping, `IfMatch` ETags, and continuation tokens. Mock only Twilio and url-metadata there. Keep the unit tests beside their modules under `src/**/__test__`.
+
 ## API errors
 
 `apps/api/src/middleware/error-handler.ts` returns one shape for every error: `{ error, message, requestId, details?, retryAfter? }`. `error` is a status-derived stable code, `requestId` matches the `X-Request-Id` header, and production 500 responses always use `Internal Server Error` while the full error is logged server-side. Unknown routes return JSON 404 through `not_found_handler`. Cosmos and domain not-found errors map to 404; missing payloads stay 400. `GET /api/verify-session` returns 200 with `valid: false` for invalid or revoked tokens, 401 only for a missing or non-Bearer header, and 404 for a valid token whose user was deleted. Keep the Swagger `ErrorResponse` schema, shared `TApiErrorResponse`, and runtime shape aligned.
