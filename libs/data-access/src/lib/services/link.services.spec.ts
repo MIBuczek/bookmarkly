@@ -41,11 +41,37 @@ describe('linkServices', () => {
     expect(mockedPost).toHaveBeenCalledWith(API_URLS.GENERATE_METADATA_URL, { url: 'https://example.com' });
   });
 
-  it('loads every link', async () => {
-    mockedGet.mockResolvedValue({ data: { links: linksMock, count: linksMock.length } });
+  it('loads every link across pages', async () => {
+    mockedGet
+      .mockResolvedValueOnce({
+        data: { links: linksMock.slice(0, 1), count: 1, continuationToken: 'page-2' },
+      })
+      .mockResolvedValueOnce({
+        data: { links: linksMock.slice(1), count: linksMock.length - 1, continuationToken: null },
+      });
 
-    await expect(linkServices.getAllLink()).resolves.toEqual({ links: linksMock, count: linksMock.length });
-    expect(mockedGet).toHaveBeenCalledWith(API_URLS.LINKS_URL);
+    await expect(linkServices.getAllLink()).resolves.toEqual({
+      links: linksMock,
+      count: linksMock.length,
+    });
+    expect(mockedGet).toHaveBeenNthCalledWith(1, API_URLS.LINKS_URL, {
+      params: { limit: 100 },
+    });
+    expect(mockedGet).toHaveBeenNthCalledWith(2, API_URLS.LINKS_URL, {
+      params: { limit: 100, continuationToken: 'page-2' },
+    });
+  });
+
+  it('stops after a single page when the API returns no token', async () => {
+    mockedGet.mockResolvedValue({
+      data: { links: linksMock, count: linksMock.length, continuationToken: null },
+    });
+
+    await expect(linkServices.getAllLink()).resolves.toEqual({
+      links: linksMock,
+      count: linksMock.length,
+    });
+    expect(mockedGet).toHaveBeenCalledTimes(1);
   });
 
   it('adds a link', async () => {

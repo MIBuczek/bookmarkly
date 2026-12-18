@@ -67,12 +67,14 @@ describe('LinkModel', () => {
   });
 
   describe('findAllByUser', () => {
-    it('should query with the correct partition key', async () => {
+    it('queries one page inside the user partition with the default page size', async () => {
       const phone = '+1234567890';
       const mockLinks = [{ id: '1', title: 'Link' }];
 
       (mockContainer.items.query as jest.Mock).mockReturnValue({
-        fetchAll: jest.fn().mockResolvedValue({ resources: mockLinks }),
+        fetchNext: jest
+          .fn()
+          .mockResolvedValue({ resources: mockLinks, continuationToken: undefined }),
       });
 
       const result = await linkModel.findAllByUser(phone);
@@ -81,9 +83,31 @@ describe('LinkModel', () => {
         expect.objectContaining({
           parameters: expect.arrayContaining([{ name: '@phone', value: phone }]),
         }),
-        { partitionKey: phone } // Ensuring partitionKey optimization
+        { partitionKey: phone, maxItemCount: 20 }
       );
-      expect(result).toEqual(mockLinks);
+      expect(result).toEqual({ links: mockLinks, continuationToken: null });
+    });
+
+    it('forwards the limit and continuation token and returns the next token', async () => {
+      const phone = '+1234567890';
+      const fetchNext = jest
+        .fn()
+        .mockResolvedValue({ resources: [{ id: '2' }], continuationToken: 'next-page' });
+
+      (mockContainer.items.query as jest.Mock).mockReturnValue({ fetchNext });
+
+      const result = await linkModel.findAllByUser(phone, {
+        limit: 5,
+        continuationToken: 'page-1',
+      });
+
+      expect(mockContainer.items.query).toHaveBeenCalledWith(expect.anything(), {
+        partitionKey: phone,
+        maxItemCount: 5,
+        continuationToken: 'page-1',
+      });
+      expect(fetchNext).toHaveBeenCalled();
+      expect(result).toEqual({ links: [{ id: '2' }], continuationToken: 'next-page' });
     });
   });
 
@@ -95,25 +119,6 @@ describe('LinkModel', () => {
       await expect(linkModel.delete('link-1', '+1234567890')).resolves.toBe(true);
       expect(mockContainer.item).toHaveBeenCalledWith('link-1', '+1234567890');
       expect(deleteMock).toHaveBeenCalled();
-    });
-  });
-
-  describe('findByUrl', () => {
-    it('should query by URL with the URL as partition key', async () => {
-      const url = 'https://jestjs.io';
-      const links = [{ id: '1', url }];
-
-      (mockContainer.items.query as jest.Mock).mockReturnValue({
-        fetchAll: jest.fn().mockResolvedValue({ resources: links }),
-      });
-
-      await expect(linkModel.findByUrl(url)).resolves.toEqual(links[0]);
-      expect(mockContainer.items.query).toHaveBeenCalledWith(
-        expect.objectContaining({
-          parameters: [{ name: '@url', value: url }],
-        }),
-        { partitionKey: url }
-      );
     });
   });
 
@@ -154,18 +159,62 @@ describe('LinkModel', () => {
       });
     });
 
-    it('should replace the item using ID and partition key', async () => {
-      const existing = { id: '1', userPhone: 'phone', title: 'Old' };
+    it('replaces the item with an IfMatch guard on the ETag it read', async () => {
+      const existing = { id: '1', userPhone: 'phone', title: 'Old', _etag: 'etag-1' };
       const updateData = { title: 'New' };
+      const replace = jest.fn().mockResolvedValue({ resource: { ...existing, ...updateData } });
 
       (mockContainer.item as jest.Mock).mockReturnValue({
         read: jest.fn().mockResolvedValue({ resource: existing }),
-        replace: jest.fn().mockResolvedValue({ resource: { ...existing, ...updateData } }),
+        replace,
       });
 
       await linkModel.update('1', 'phone', updateData);
 
       expect(mockContainer.item).toHaveBeenCalledWith('1', 'phone');
+      expect(replace).toHaveBeenCalledWith(expect.objectContaining({ title: 'New' }), {
+        accessCondition: { type: 'IfMatch', condition: 'etag-1' },
+      });
+    });
+
+    it('replaces without a guard when the read did not return an ETag', async () => {
+      const existing = { id: '1', userPhone: 'phone', title: 'Old' };
+      const replace = jest.fn().mockResolvedValue({ resource: existing });
+
+      (mockContainer.item as jest.Mock).mockReturnValue({
+        read: jest.fn().mockResolvedValue({ resource: existing }),
+        replace,
+      });
+
+      await linkModel.update('1', 'phone', { title: 'New' });
+
+      expect(replace).toHaveBeenCalledWith(expect.objectContaining({ title: 'New' }), undefined);
+    });
+
+    it('maps a stale ETag (412) to a 409 conflict', async () => {
+      const existing = { id: '1', userPhone: 'phone', title: 'Old', _etag: 'etag-1' };
+
+      (mockContainer.item as jest.Mock).mockReturnValue({
+        read: jest.fn().mockResolvedValue({ resource: existing }),
+        replace: jest.fn().mockRejectedValue({ code: 412, statusCode: 412 }),
+      });
+
+      await expect(linkModel.update('1', 'phone', { title: 'New' })).rejects.toMatchObject({
+        status: 409,
+        message: 'Link changed since it was read. Reload it and retry.',
+      });
+    });
+
+    it('rethrows replace errors that are not precondition failures', async () => {
+      const existing = { id: '1', userPhone: 'phone', title: 'Old', _etag: 'etag-1' };
+      const failure = new Error('service unavailable');
+
+      (mockContainer.item as jest.Mock).mockReturnValue({
+        read: jest.fn().mockResolvedValue({ resource: existing }),
+        replace: jest.fn().mockRejectedValue(failure),
+      });
+
+      await expect(linkModel.update('1', 'phone', { title: 'New' })).rejects.toBe(failure);
     });
   });
 });

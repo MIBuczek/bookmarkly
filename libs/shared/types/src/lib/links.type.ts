@@ -39,6 +39,7 @@ export type TLinkDraft = TGeneratedMetadataLink & Pick<TLink, 'tags'>;
 export type TLinksResponse = {
   count: number;
   links: TLink[];
+  continuationToken: string | null;
 };
 
 export type TLinkResponse = {
