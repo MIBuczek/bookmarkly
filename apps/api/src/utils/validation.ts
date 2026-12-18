@@ -158,3 +158,25 @@ export const updateLinkRequestSchema = secureObject(
 export const linkIdParamSchema = z.object({
   id: z.string().trim().min(1, 'Link ID is required'),
 });
+
+export const LINKS_PAGE_SIZE_DEFAULT = 20;
+export const LINKS_PAGE_SIZE_MAX = 100;
+export const LINKS_CONTINUATION_TOKEN_MAX_LENGTH = 4096;
+
+export const linksQuerySchema = z.object({
+  limit: z.coerce
+    .number()
+    .int('limit must be an integer')
+    .min(1, 'limit must be at least 1')
+    .max(LINKS_PAGE_SIZE_MAX, `limit must be at most ${LINKS_PAGE_SIZE_MAX}`)
+    .default(LINKS_PAGE_SIZE_DEFAULT),
+  continuationToken: z
+    .string()
+    .trim()
+    .min(1, 'continuationToken must not be empty')
+    .max(
+      LINKS_CONTINUATION_TOKEN_MAX_LENGTH,
+      `continuationToken must be at most ${LINKS_CONTINUATION_TOKEN_MAX_LENGTH} characters`
+    )
+    .optional(),
+});

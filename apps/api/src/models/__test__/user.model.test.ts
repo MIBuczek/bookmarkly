@@ -156,24 +156,50 @@ describe('UserModel', () => {
   });
 
   describe('update_settings', () => {
-    it('should merge settings and replace the document', async () => {
+    it('merges settings and replaces the document with an IfMatch guard', async () => {
       const id = 'user123';
       const phone = '+1234567890';
-      const existingUser = { id, phone, settings: { appearance: 'light', language: 'en' } };
+      const existingUser = {
+        id,
+        phone,
+        settings: { appearance: 'light', language: 'en' },
+        _etag: 'etag-1',
+      };
       const newSettings = { appearance: 'dark' };
+      const replace = jest.fn().mockResolvedValue({
+        resource: { ...existingUser, settings: { ...existingUser.settings, ...newSettings } },
+      });
 
       (mockContainer.item as jest.Mock).mockReturnValue({
         read: jest.fn().mockResolvedValue({ resource: existingUser }),
-        replace: jest.fn().mockResolvedValue({
-          resource: { ...existingUser, settings: { ...existingUser.settings, ...newSettings } },
-        }),
+        replace,
       });
 
       const result = await userModel.update_settings(id, phone, newSettings);
 
       expect(mockContainer.item).toHaveBeenCalledWith(id, phone);
+      expect(replace).toHaveBeenCalledWith(
+        expect.objectContaining({ settings: { appearance: 'dark', language: 'en' } }),
+        { accessCondition: { type: 'IfMatch', condition: 'etag-1' } }
+      );
       expect(result?.settings.appearance).toBe('dark');
       expect(result?.settings.language).toBe('en'); // Preserved
+    });
+
+    it('maps a stale ETag (412) to a 409 conflict', async () => {
+      (mockContainer.item as jest.Mock).mockReturnValue({
+        read: jest.fn().mockResolvedValue({
+          resource: { id: 'user123', phone: 'phone', settings: {}, _etag: 'etag-1' },
+        }),
+        replace: jest.fn().mockRejectedValue({ code: 412 }),
+      });
+
+      await expect(
+        userModel.update_settings('user123', 'phone', { appearance: 'dark' })
+      ).rejects.toMatchObject({
+        status: 409,
+        message: 'Settings changed since they were read. Reload them and retry.',
+      });
     });
 
     it('should throw if user to update is not found', async () => {

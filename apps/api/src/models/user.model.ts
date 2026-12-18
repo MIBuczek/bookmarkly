@@ -2,6 +2,7 @@ import { Container, Resource } from '@azure/cosmos';
 import { usersContainer } from 'config/cosmo';
 import createError from 'http-errors';
 import type { TAddUser, TUser, TUserSettings } from '@bookmarkly/shared/types';
+import { etag_of, is_precondition_failed } from 'utils/concurrency';
 
 /**
  * @swagger
@@ -231,6 +232,9 @@ class UserModel {
   /**
    * Updates user information.
    *
+   * The replace is conditional on the ETag read a moment earlier, so settings that
+   * changed in between fail with 409 instead of silently overwriting the change.
+   *
    * @param {string} id
    * @param {string} phone - Partition key
    * @param {Partial<IUserSettings>} updatedSettings
@@ -245,9 +249,24 @@ class UserModel {
 
     existingUser.settings = { ...existingUser.settings, ...updatedSettings };
 
-    const { resource } = await this.container.item(id, phone).replace(existingUser);
+    const etag = etag_of(existingUser);
 
-    return resource;
+    try {
+      const { resource } = await this.container
+        .item(id, phone)
+        .replace(
+          existingUser,
+          etag ? { accessCondition: { type: 'IfMatch', condition: etag } } : undefined
+        );
+
+      return resource;
+    } catch (error) {
+      if (is_precondition_failed(error)) {
+        throw createError(409, 'Settings changed since they were read. Reload them and retry.');
+      }
+
+      throw error;
+    }
   }
 
   /**

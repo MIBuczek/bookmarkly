@@ -141,6 +141,75 @@ describe('API routes', () => {
     expect(response.headers['x-request-id']).toBeDefined();
   });
 
+  it('returns one page of links with a continuation token', async () => {
+    (linkModel.findAllByUser as jest.Mock).mockResolvedValue({
+      links: [{ ...link, id: 'link-1', userPhone: phone }],
+      continuationToken: 'page-2',
+    });
+
+    const response = await request(app)
+      .get('/api/links?limit=1')
+      .set('Authorization', `Bearer ${tokenFor()}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ count: 1, continuationToken: 'page-2' });
+    expect(response.body.links).toEqual([expect.objectContaining({ id: 'link-1' })]);
+    expect(linkModel.findAllByUser).toHaveBeenCalledWith(phone, {
+      limit: 1,
+      continuationToken: undefined,
+    });
+  });
+
+  it('forwards a URL-encoded continuation token from the query string', async () => {
+    (linkModel.findAllByUser as jest.Mock).mockResolvedValue({
+      links: [],
+      continuationToken: null,
+    });
+
+    const response = await request(app)
+      .get('/api/links?limit=2&continuationToken=abc%2B1%3D')
+      .set('Authorization', `Bearer ${tokenFor()}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ count: 0, links: [], continuationToken: null });
+    expect(linkModel.findAllByUser).toHaveBeenCalledWith(phone, {
+      limit: 2,
+      continuationToken: 'abc+1=',
+    });
+  });
+
+  it('rejects an out-of-range page size before hitting Cosmos', async () => {
+    const response = await request(app)
+      .get('/api/links?limit=101')
+      .set('Authorization', `Bearer ${tokenFor()}`);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: 'ValidationError',
+      requestId: expect.any(String),
+      details: [{ path: 'limit' }],
+    });
+    expect(linkModel.findAllByUser).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 when a link changed since it was read', async () => {
+    (linkModel.update as jest.Mock).mockRejectedValue(
+      createError(409, 'Link changed since it was read. Reload it and retry.')
+    );
+
+    const response = await request(app)
+      .patch('/api/links/link-1')
+      .set('Authorization', `Bearer ${tokenFor()}`)
+      .send({ link: { title: 'Updated' } });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: 'Conflict',
+      message: 'Link changed since it was read. Reload it and retry.',
+      requestId: expect.any(String),
+    });
+  });
+
   it('rejects a blocked metadata URL through the real route and error handler', async () => {
     const response = await request(app)
       .post('/api/generate-metadata')

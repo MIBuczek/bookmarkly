@@ -30,20 +30,49 @@ describe('Links Controller', () => {
       await expect(get_links(mockRequest, mockResponse)).rejects.toThrow('Unauthorized');
     });
 
-    it('should return links for the authenticated user', async () => {
+    it('should return one page of links with the default page size', async () => {
       const phone = '+1234567890';
       const mockLinks = [{ id: '1', title: 'Test Link', userPhone: phone }];
-      mockRequest = { jwt_encoded: { phone } };
+      mockRequest = { jwt_encoded: { phone }, query: {} };
 
-      (linkModel.findAllByUser as jest.Mock).mockResolvedValue(mockLinks);
+      (linkModel.findAllByUser as jest.Mock).mockResolvedValue({
+        links: mockLinks,
+        continuationToken: null,
+      });
 
       await get_links(mockRequest, mockResponse);
 
-      expect(linkModel.findAllByUser).toHaveBeenCalledWith(phone);
+      expect(linkModel.findAllByUser).toHaveBeenCalledWith(phone, {
+        limit: 20,
+        continuationToken: undefined,
+      });
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith({
         count: 1,
         links: mockLinks,
+        continuationToken: null,
+      });
+    });
+
+    it('should forward the page size and continuation token', async () => {
+      const phone = '+1234567890';
+      mockRequest = { jwt_encoded: { phone }, query: { limit: '5', continuationToken: 'page-1' } };
+
+      (linkModel.findAllByUser as jest.Mock).mockResolvedValue({
+        links: [],
+        continuationToken: 'page-2',
+      });
+
+      await get_links(mockRequest, mockResponse);
+
+      expect(linkModel.findAllByUser).toHaveBeenCalledWith(phone, {
+        limit: 5,
+        continuationToken: 'page-1',
+      });
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        count: 0,
+        links: [],
+        continuationToken: 'page-2',
       });
     });
   });

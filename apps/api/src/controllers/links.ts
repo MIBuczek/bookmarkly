@@ -32,6 +32,7 @@ import {
   UpdateLinkRequest,
 } from 'types/requests';
 import linkModel from 'models/link.model';
+import { linksQuerySchema } from 'utils/validation';
 import type {
   TDeleteLinkResponse,
   TGenerateMetadataResponse,
@@ -102,13 +103,11 @@ export const metadata_generator = async (req: MetadataRequest, res: Response) =>
 };
 
 /**
- * Handles a request to retrieve all links associated with the authenticated user.
+ * Handles a request to retrieve a page of links belonging to the authenticated user.
  *
- * This asynchronous function extracts the user's phone number from the JWT-encoded
- * authentication data, queries the link model to retrieve all links related to that
- * phone number, and sends the result as a JSON response. If the phone number is
- * missing or invalid, it sends an unauthorized error response. On failure, it logs
- * the error and sends an appropriate error response based on the error type.
+ * The user's phone number comes from the verified JWT. `limit` and
+ * `continuationToken` come from the query string and were validated by the route,
+ * so this handler only needs the parsed values.
  *
  * @param {BaseRequest} req - The request object, which includes JWT authentication data
  *                            containing the user's phone number.
@@ -124,11 +123,13 @@ export const get_links = async (req: BaseRequest, res: Response) => {
     throw createError(401, 'Unauthorized');
   }
 
-  const links = await linkModel.findAllByUser(phone);
+  const { limit, continuationToken } = linksQuerySchema.parse(req.query);
+  const page = await linkModel.findAllByUser(phone, { limit, continuationToken });
 
   const response: TLinksResponse = {
-    count: links.length,
-    links,
+    count: page.links.length,
+    links: page.links,
+    continuationToken: page.continuationToken,
   };
   res.status(200).json(response);
 };
