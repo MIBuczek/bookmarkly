@@ -19,6 +19,7 @@ type TOperation = {
 
 type TSpec = {
   paths: Record<string, Record<string, TOperation>>;
+  servers?: { url: string; description?: string }[];
   components: { schemas: Record<string, { required?: string[]; properties?: object }> };
 };
 
@@ -72,6 +73,10 @@ const registered_routes = (): { method: string; path: string }[] => {
 };
 
 describe('Swagger contract', () => {
+  it('uses the configured server URL or the current host', () => {
+    expect(spec.servers?.[0]?.url).toBe(process.env.SWAGGER_SERVER_URL || '/');
+  });
+
   it('documents every registered route', () => {
     const routes = registered_routes();
 

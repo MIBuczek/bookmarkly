@@ -63,6 +63,7 @@ npx nx run mobile:android
 - JWT bearer authentication with a server-side token version for revocation.
 - Zod validation for write request bodies and path params, with unknown keys stripped and server-owned fields rejected.
 - Swagger UI at `/api-docs/`; the generated spec is `apps/api/dist/swagger.json`.
+- Helmet security headers and an optional CORS allowlist; Nginx adds edge headers, body-size limits, and proxy timeouts.
 - Liveness checks at `/api` and `/api/health`; readiness at `/api/health/ready` verifies Cosmos DB.
 
 ```bash
@@ -72,7 +73,7 @@ npm run api:test
 npm run api:test:coverage
 ```
 
-The API exits at startup if `JWT_SECRET` is missing. Cosmos DB startup creates the database and containers when they do not exist.
+The API parses and validates the environment once in `apps/api/src/config/env.ts` and exits at startup if a required value is missing or invalid. Cosmos DB startup creates the database and containers when they do not exist.
 
 ## API routes
 
@@ -151,6 +152,12 @@ Auth and metadata routes use an in-memory fixed-window limiter in `apps/api/src/
 - Sign-in returns `200` whether or not the phone exists, and sign-up uses the same message for new and existing phones, so neither endpoint reveals account existence.
 - Limits are per API process. A multi-instance deployment needs a shared store such as Redis.
 - `TRUST_PROXY=1` lets Express use the client address forwarded by Nginx. Set `TRUST_PROXY=false` only when the API is directly exposed.
+
+## Security headers and CORS
+
+Helmet in `apps/api/src/app.ts` sets HSTS, a content security policy, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and a cross-origin resource policy, and removes `X-Powered-By`. The CSP permits the inline assets used by Swagger UI. The Nginx front container repeats the edge headers, sets `server_tokens off`, limits request bodies to `100k`, and bounds proxy timeouts.
+
+CORS is off by default. Set `CORS_ALLOWED_ORIGINS` to a comma-separated list of exact origins to allow browser clients from another origin; allowed preflights return `204`, and other origins receive no CORS headers. `SWAGGER_SERVER_URL` optionally overrides the Swagger server URL; the default `/` uses the current host.
 
 ## Data model
 

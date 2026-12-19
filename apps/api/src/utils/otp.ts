@@ -1,10 +1,7 @@
 import { createHash, createHmac, randomInt, timingSafeEqual } from 'crypto';
+import { env } from 'config/env';
 
-const OTP_HASH_SECRET = process.env.OTP_HASH_SECRET || process.env.JWT_SECRET || '';
-
-if (!OTP_HASH_SECRET) {
-  throw new Error('OTP_HASH_SECRET or JWT_SECRET is not defined');
-}
+const OTP_HASH_SECRET = env.OTP_HASH_SECRET || env.JWT_SECRET;
 
 export const OTP_LENGTH = 6;
 export const OTP_EXPIRY_MINUTES = 5;

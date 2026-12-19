@@ -1,15 +1,11 @@
 import { Algorithm, JwtPayload, sign, verify } from 'jsonwebtoken';
 import { IUser } from 'models/user.model';
+import { env } from 'config/env';
 import debug from 'debug';
 
 const log = debug('app:auth-helpers');
 
-const JWT_SECRET: string = process.env.JWT_SECRET ?? '';
-
-if (!JWT_SECRET) {
-  log('JWT_SECRET is not defined');
-  throw new Error('JWT_SECRET is not defined');
-}
+const JWT_SECRET = env.JWT_SECRET;
 
 /**
  * The maximum number of allowed attempts for a specific operation.

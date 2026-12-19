@@ -94,7 +94,7 @@ describe('Auth Helpers', () => {
 
       expect(() => {
         jest.isolateModules(() => {
-          require('../auth-helpers');
+          jest.requireActual('../auth-helpers');
         });
       }).toThrow('JWT_SECRET is not defined');
 

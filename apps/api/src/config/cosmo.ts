@@ -1,21 +1,14 @@
 import { CosmosClient } from '@azure/cosmos';
-import dotenv from 'dotenv';
 import debug from 'debug';
+import { env } from 'config/env';
 
-dotenv.config();
 const log = debug('app:cosmo');
 
-const endpoint = process.env.COSMOS_ENDPOINT || '';
-const key = process.env.COSMOS_KEY || '';
-const databaseId = process.env.COSMOS_DATABASE || 'bookmarkly-db';
-
-if (!endpoint || !key) {
-  log('Cosmos DB credentials missing in .env file');
-  throw new Error('COSMOS_ENDPOINT and COSMOS_KEY must be defined in environment variables');
-}
-
-const cosmosClient = new CosmosClient({ endpoint, key });
-const database = cosmosClient.database(databaseId);
+const cosmosClient = new CosmosClient({
+  endpoint: env.COSMOS_ENDPOINT,
+  key: env.COSMOS_KEY,
+});
+const database = cosmosClient.database(env.COSMOS_DATABASE);
 export const usersContainer = database.container('users');
 export const otpContainer = database.container('otps');
 export const linksContainer = database.container('links');
@@ -43,9 +36,9 @@ export async function closeDatabase(): Promise<void> {
 export async function createDatabaseAndContainer(): Promise<void> {
   try {
     const { database: db } = await cosmosClient.databases.createIfNotExists({
-      id: databaseId,
+      id: env.COSMOS_DATABASE,
     });
-    log(`Database ${databaseId} verified.`);
+    log(`Database ${env.COSMOS_DATABASE} verified.`);
 
     await db.containers.createIfNotExists({
       id: 'users',

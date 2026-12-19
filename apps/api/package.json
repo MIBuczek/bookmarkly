@@ -6,7 +6,7 @@
     "dev": "nodemon src/index.ts",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "npm run clean && tsc && tsc-alias && npm run swagger",
-    "watch": "NODE_ENV=PROD npm run build && node dist/index.js",
+    "watch": "NODE_ENV=production npm run build && node dist/index.js",
     "swagger": "ts-node src/utils/generate-swagger.ts",
     "lint": "eslint ./src/**/*.ts",
     "format": "prettier --write .",
@@ -25,10 +25,10 @@
   "dependencies": {
     "@azure/cosmos": "^4.9.0",
     "applicationinsights": "^3.17.1",
-    "cookie-parser": "~1.4.7",
     "debug": "~4.4.3",
     "dotenv": "^17.2.3",
     "express": "5.2.1",
+    "helmet": "^8.3.1",
     "http-errors": "~2.0.1",
     "ipaddr.js": "^2.5.0",
     "jsonwebtoken": "^9.0.3",
@@ -40,7 +40,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
-    "@types/cookie-parser": "^1.4.10",
     "@types/debug": "^4.1.12",
     "@types/jest": "^29.5.14",
     "@types/jsonwebtoken": "^9.0.10",
@@ -65,6 +64,7 @@
     "swagger-jsdoc": "^6.3.0",
     "ts-jest": "^29.1.0",
     "ts-node": "10.9.1",
+    "tsconfig-paths": "^4.2.0",
     "tsc-alias": "^1.8.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.50.0"

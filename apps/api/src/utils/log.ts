@@ -1,4 +1,5 @@
 import { createHmac } from 'crypto';
+import { env } from 'config/env';
 
 export type TLogLevel = 'debug' | 'info' | 'warn' | 'error';
 export type TLogFields = Record<string, unknown>;
@@ -7,7 +8,7 @@ const REDACTED = '[redacted]';
 const SENSITIVE_KEY = /(authorization|cookie|otp|passcode|password|secret|token|api[-_]?key)/i;
 const PHONE_KEY = /^(phone|userPhone|to|from)$/i;
 
-const HASH_SECRET = process.env.LOG_HASH_SECRET ?? process.env.JWT_SECRET ?? 'bookmarkly-log';
+const HASH_SECRET = env.LOG_HASH_SECRET ?? env.JWT_SECRET;
 
 /**
  * Stable pseudonym for a phone number. Phone numbers are the user identity in this

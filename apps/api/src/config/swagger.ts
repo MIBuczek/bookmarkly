@@ -1,6 +1,10 @@
 import swaggerJsdoc from 'swagger-jsdoc';
 import path from 'path';
 
+// Swagger is generated at build time, before runtime secrets are validated, so this
+// reads the optional override directly instead of the full runtime env schema.
+const swagger_server_url = process.env.SWAGGER_SERVER_URL || '/';
+
 const swaggerOptions: swaggerJsdoc.Options = {
   definition: {
     openapi: '3.0.0',
@@ -11,8 +15,8 @@ const swaggerOptions: swaggerJsdoc.Options = {
     },
     servers: [
       {
-        url: 'localhost',
-        description: 'Local development server via Nginx',
+        url: swagger_server_url,
+        description: swagger_server_url === '/' ? 'Current host' : 'Configured API base URL',
       },
     ],
     components: {

@@ -40,6 +40,12 @@ Write routes use the Zod schemas in `apps/api/src/utils/validation.ts` through `
 
 `apps/api/src/__test__` holds the integration layer: `api.integration.test.ts` builds the app with `create_app()` from `src/app.ts` and runs real routes, validation, rate limits, and error handling; `api-contract.test.ts` checks that Swagger documents every registered route and that its schemas match `@bookmarkly/shared/types`; `support/in-memory-cosmos.ts` is a deterministic container double that enforces partition scoping, `IfMatch` ETags, and continuation tokens. Mock only Twilio and url-metadata there. Keep the unit tests beside their modules under `src/**/__test__`.
 
+Under `npm run api:test`, Nx wraps `process.emit`, so shutdown tests invoke `process.rawListeners('SIGTERM')` directly instead of `process.emit`.
+
+## Configuration and edge hardening
+
+`apps/api/src/config/env.ts` validates the runtime environment once and fails startup on a missing or invalid value. Tests that change `NODE_ENV` mutate the imported `env` object after module load. `app.ts` applies Helmet security headers and optional CORS from `CORS_ALLOWED_ORIGINS`; `apps/api/nginx/default.conf` mirrors the edge headers, disables server tokens, caps request bodies at `100k`, and bounds proxy timeouts.
+
 ## Observability
 
 `apps/api/src/utils/log.ts` writes one JSON object per line and redacts `authorization`, cookie, OTP, password, token, and secret keys; phone numbers become a keyed hash. `apps/api/src/config/telemetry.ts` starts Application Insights only when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set, so tests and local runs stay offline. Add product events with `record_event(name, properties)` and never pass phone numbers or OTPs. See [docs/observability.md](docs/observability.md).

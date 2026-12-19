@@ -90,6 +90,10 @@ The OTP cooldown and daily cap apply only when an OTP is actually sent. The limi
 
 After deployment, confirm a limited endpoint returns `429` and a `Retry-After` header. Use verify-code with a dedicated test phone rather than exhausting production SMS. Check the App Service logs for `app:rate-limit` hits.
 
+## Security headers and CORS
+
+The API sets Helmet security headers and removes `X-Powered-By`; the Nginx front container adds the matching edge headers, hides the server version, caps request bodies at `100k`, and bounds proxy timeouts. Leave `CORS_ALLOWED_ORIGINS` empty unless a browser client calls the API from another origin. Set it to a comma-separated list of exact origins in that case. `SWAGGER_SERVER_URL` is optional and defaults to the current host.
+
 ## Deploy
 
 The workflow is manual so a production change cannot start by accident. It validates the API, builds and pushes both images, renders the production compose file, deploys to the App Service, and runs the public smoke checks.
