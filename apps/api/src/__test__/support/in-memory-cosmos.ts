@@ -115,6 +115,9 @@ export class InMemoryContainer {
   /** Runs before a replace is checked, to simulate a competing writer. */
   beforeReplace?: () => void;
 
+  /** When set, container reads fail as they would while Cosmos is unavailable. */
+  private read_error?: Error;
+
   constructor(private readonly partitionKeyPath: string) {}
 
   private get partition_key_field(): string {
@@ -206,6 +209,19 @@ export class InMemoryContainer {
     return new InMemoryQueryIterator(documents as T[], options);
   }
 
+  async read(_options?: unknown) {
+    if (this.read_error) {
+      throw this.read_error;
+    }
+
+    return { resource: { id: 'in-memory' } };
+  }
+
+  /** Simulates Cosmos being unavailable for readiness checks. */
+  setReadError(error?: Error): void {
+    this.read_error = error;
+  }
+
   readonly items = {
     create: async (document: TDocument) => {
       const partitionKey = String(document[this.partition_key_field]);
@@ -287,6 +303,7 @@ export class InMemoryContainer {
   reset(): void {
     this.partitions.clear();
     this.beforeReplace = undefined;
+    this.read_error = undefined;
     this.etag = 0;
     this.id_counter = 0;
   }

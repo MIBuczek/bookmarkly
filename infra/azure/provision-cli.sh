@@ -197,7 +197,7 @@ az webapp config set \
   --ftps-state Disabled \
   --min-tls-version 1.2 \
   --http20-enabled true \
-  --health-check-path /api/health \
+  --health-check-path /api/health/ready \
   --linux-fx-version "DOCKER|mcr.microsoft.com/azuredocs/aci-helloworld:latest" \
   --output none
 

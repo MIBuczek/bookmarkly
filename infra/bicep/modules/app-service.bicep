@@ -45,7 +45,7 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
       ftpsState: 'Disabled'
       minTlsVersion: '1.2'
       http20Enabled: true
-      healthCheckPath: '/api/health'
+      healthCheckPath: '/api/health/ready'
       acrUseManagedIdentityCreds: true
       linuxFxVersion: 'DOCKER|mcr.microsoft.com/azuredocs/aci-helloworld:latest'
     }

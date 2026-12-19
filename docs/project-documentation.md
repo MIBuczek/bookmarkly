@@ -63,7 +63,7 @@ npx nx run mobile:android
 - JWT bearer authentication with a server-side token version for revocation.
 - Zod validation for write request bodies and path params, with unknown keys stripped and server-owned fields rejected.
 - Swagger UI at `/api-docs/`; the generated spec is `apps/api/dist/swagger.json`.
-- Health checks at `/api` and `/api/health`.
+- Liveness checks at `/api` and `/api/health`; readiness at `/api/health/ready` verifies Cosmos DB.
 
 ```bash
 npm run api:dev
@@ -78,20 +78,21 @@ The API exits at startup if `JWT_SECRET` is missing. Cosmos DB startup creates t
 
 All routes are mounted under `/api`.
 
-| Method   | Route                    | Auth   | Purpose                                                  |
-| -------- | ------------------------ | ------ | -------------------------------------------------------- |
-| `GET`    | `/api`                   | No     | Health check.                                            |
-| `GET`    | `/api/health`            | No     | Health check for App Service and deployment smoke tests. |
-| `POST`   | `/api/sign-up`           | No     | Create a user or resend an OTP for an existing phone.    |
-| `POST`   | `/api/sign-in`           | No     | Request an OTP; response is generic for unknown phones.  |
-| `POST`   | `/api/verify-code`       | No     | Verify the OTP and return a JWT and user.                |
-| `GET`    | `/api/verify-session`    | Bearer | Validate the current JWT and return the user.            |
-| `PATCH`  | `/api/user-settings`     | Bearer | Merge user settings.                                     |
-| `POST`   | `/api/generate-metadata` | Bearer | Fetch preview metadata for a URL.                        |
-| `GET`    | `/api/links`             | Bearer | List one page of the current user's links.               |
-| `POST`   | `/api/links`             | Bearer | Create a link for the current user.                      |
-| `PATCH`  | `/api/links/:id`         | Bearer | Update one of the current user's links.                  |
-| `DELETE` | `/api/links/:id`         | Bearer | Delete one of the current user's links.                  |
+| Method   | Route                    | Auth   | Purpose                                                    |
+| -------- | ------------------------ | ------ | ---------------------------------------------------------- |
+| `GET`    | `/api`                   | No     | Health check.                                              |
+| `GET`    | `/api/health`            | No     | Liveness check for App Service and deployment smoke tests. |
+| `GET`    | `/api/health/ready`      | No     | Readiness check that verifies Cosmos DB connectivity.      |
+| `POST`   | `/api/sign-up`           | No     | Create a user or resend an OTP for an existing phone.      |
+| `POST`   | `/api/sign-in`           | No     | Request an OTP; response is generic for unknown phones.    |
+| `POST`   | `/api/verify-code`       | No     | Verify the OTP and return a JWT and user.                  |
+| `GET`    | `/api/verify-session`    | Bearer | Validate the current JWT and return the user.              |
+| `PATCH`  | `/api/user-settings`     | Bearer | Merge user settings.                                       |
+| `POST`   | `/api/generate-metadata` | Bearer | Fetch preview metadata for a URL.                          |
+| `GET`    | `/api/links`             | Bearer | List one page of the current user's links.                 |
+| `POST`   | `/api/links`             | Bearer | Create a link for the current user.                        |
+| `PATCH`  | `/api/links/:id`         | Bearer | Update one of the current user's links.                    |
+| `DELETE` | `/api/links/:id`         | Bearer | Delete one of the current user's links.                    |
 
 The authenticated routes derive the user's phone from the JWT; clients do not send `userPhone` for create or update operations.
 
@@ -220,7 +221,7 @@ docker compose -f apps/api/docker-compose.yml config
 | Build                 | `npm run api:build`                                    | TypeScript build plus Swagger generation.                                                                          |
 | Docker                | `docker compose -f apps/api/docker-compose.yml config` | Compose validation.                                                                                                |
 
-Current baseline: the mobile/library suite has 284 tests across 7 projects; the API has 244 tests across 20 suites with 98.7% statement, 92.4% branch, 100% function, and 98.86% line coverage. The pre-push hook runs the affected gate.
+Current baseline: the mobile/library suite has 286 tests across 7 projects; the API has 327 tests across 29 suites with 98.57% statement, 91.1% branch, 99.42% function, and 98.72% line coverage. The pre-push hook runs the affected gate.
 
 ## CI/CD
 
@@ -240,7 +241,8 @@ Current baseline: the mobile/library suite has 284 tests across 7 projects; the 
 
 `.github/workflows/api-deploy.yml` is manual (`workflow_dispatch`) and requires `confirmation=deploy`. It validates the API, logs in to Azure, builds and pushes immutable `bookmarkly-service:<tag>` and `bookmarkly-nginx:<tag>` images, renders the production compose file, deploys to the App Service, and smoke-tests:
 
-- `/api/health` returns `{"status":"ok"}`;
+- `/api/health/ready` returns `{"status":"ok"}`;
+- `/api/health` returns 200 (liveness);
 - `/api` returns 200;
 - `/api-docs/` returns 200;
 - `/api/links` returns 401 without a token.
@@ -302,7 +304,8 @@ The CLI script reuses existing resources where possible and creates missing ones
 
 ## Operations
 
-- Health: `GET https://<app-hostname>/api/health`.
+- Liveness: `GET https://<app-hostname>/api/health`.
+- Readiness: `GET https://<app-hostname>/api/health/ready` (checks Cosmos DB).
 - Swagger: `GET https://<app-hostname>/api-docs/`.
 - Logs: JSON lines on stdout, collected by App Service and queryable in Log Analytics.
 - Metrics: App Insights requests, dependencies, failures, and response times.

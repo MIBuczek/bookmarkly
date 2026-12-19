@@ -125,7 +125,7 @@ cp apps/api/.env.example apps/api/.env
 docker compose -f apps/api/docker-compose.yml -f apps/api/docker-compose.override.yml up --build
 ```
 
-The API exposes `GET /api` and `GET /api/health` as unauthenticated health checks. Nginx listens on port 80 and proxies `/api` and `/api-docs` to the API on port 3000. The base compose file resolves without a local `.env`:
+The API exposes `GET /api` and `GET /api/health` as unauthenticated liveness checks, and `GET /api/health/ready` as an unauthenticated readiness check that verifies Cosmos DB connectivity. Nginx listens on port 80 and proxies `/api` and `/api-docs` to the API on port 3000. The base compose file resolves without a local `.env`:
 
 ```bash
 docker compose -f apps/api/docker-compose.yml config

@@ -113,13 +113,14 @@ The workflow writes the deployed image tag to the job summary. Record it for rol
 
 The workflow checks these automatically:
 
-| Check                            | Expected                                             |
-| -------------------------------- | ---------------------------------------------------- |
-| `GET /api`                       | `200` with `{"status":"ok"}`                         |
-| `GET /api/health`                | `200` with `{"status":"ok"}`                         |
-| `GET /api-docs/`                 | `200` Swagger UI                                     |
-| `GET /api/links` without a token | `401` JSON with `error`, `message`, `requestId`      |
-| `GET /api/does-not-exist`        | `404` JSON with `error: NotFound` and `X-Request-Id` |
+| Check                            | Expected                                              |
+| -------------------------------- | ----------------------------------------------------- |
+| `GET /api`                       | `200` with `{"status":"ok"}`                          |
+| `GET /api/health/ready`          | `200` with `{"status":"ok"}`; App Service health path |
+| `GET /api/health`                | `200` with `{"status":"ok"}` (liveness)               |
+| `GET /api-docs/`                 | `200` Swagger UI                                      |
+| `GET /api/links` without a token | `401` JSON with `error`, `message`, `requestId`       |
+| `GET /api/does-not-exist`        | `404` JSON with `error: NotFound` and `X-Request-Id`  |
 
 Then verify the mobile flows against the deployed API. Use a dedicated test phone number and a real OTP from Twilio; do not commit or print credentials.
 
