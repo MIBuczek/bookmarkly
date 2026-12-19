@@ -8,6 +8,7 @@ describe('Error Handler Middleware', () => {
   let mockResponse: Partial<Response> & { locals: Record<string, unknown> };
   let nextFunction: NextFunction;
   let consoleErrorSpy: jest.SpyInstance;
+  let stderrSpy: jest.SpyInstance;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -20,10 +21,12 @@ describe('Error Handler Middleware', () => {
       setHeader: jest.fn(),
     };
     consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    stderrSpy = jest.spyOn(process.stderr, 'write').mockImplementation(() => true);
   });
 
   afterEach(() => {
     consoleErrorSpy.mockRestore();
+    stderrSpy.mockRestore();
     process.env.NODE_ENV = 'test';
   });
 
@@ -79,10 +82,13 @@ describe('Error Handler Middleware', () => {
         message: 'Internal Server Error',
         requestId: 'req-test',
       });
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining('req-test'),
-        expect.objectContaining({ message: error.message })
-      );
+      expect(JSON.parse(String(stderrSpy.mock.calls[0][0]))).toMatchObject({
+        level: 'error',
+        event: 'request_failed',
+        requestId: 'req-test',
+        status: 500,
+        error: { message: error.message },
+      });
     });
 
     it('includes stack trace in development mode', () => {

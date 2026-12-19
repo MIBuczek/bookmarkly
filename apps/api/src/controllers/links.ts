@@ -32,6 +32,7 @@ import {
   UpdateLinkRequest,
 } from 'types/requests';
 import linkModel from 'models/link.model';
+import { record_event } from 'config/telemetry';
 import { linksQuerySchema } from 'utils/validation';
 import type {
   TDeleteLinkResponse,
@@ -79,9 +80,14 @@ export const metadata_generator = async (req: MetadataRequest, res: Response) =>
     const data = await url_metadata(url.toString(), METADATA_FETCH_OPTIONS);
     const final_data = model_metadata(data as Record<string, string>);
 
+    record_event('metadata.fetched');
     const response: TGenerateMetadataResponse = { data: final_data };
     res.status(201).json(response);
   } catch (error) {
+    record_event('metadata.failed', {
+      reason: error instanceof MetadataRequestError ? 'rejected' : 'fetch',
+    });
+
     if (error instanceof MetadataRequestError) {
       throw createError(error.status, error.message);
     }

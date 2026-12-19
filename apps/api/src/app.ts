@@ -1,8 +1,8 @@
 import express, { Express } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import cookieParser from 'cookie-parser';
-import logger from 'morgan';
 import app_router from 'routes';
+import { request_logger } from 'middleware/request-logger';
 import { global_error_handler, not_found_handler } from 'middleware/error-handler';
 import { request_id } from 'middleware/request-id';
 
@@ -35,7 +35,7 @@ export const create_app = ({
   app.use(request_id);
 
   if (logging) {
-    app.use(logger('dev'));
+    app.use(request_logger);
   }
 
   app.use(express.json());
