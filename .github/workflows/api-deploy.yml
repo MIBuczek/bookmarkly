@@ -139,21 +139,22 @@ jobs:
         run: |
           set -euo pipefail
 
-          health=""
+          readiness=""
           for attempt in $(seq 1 30); do
-            if health=$(curl -fsS "$API_BASE_URL/api/health"); then
+            if readiness=$(curl -fsS "$API_BASE_URL/api/health/ready"); then
               break
             fi
             sleep 10
           done
 
-          if [ -z "$health" ]; then
-            echo "::error::API health check did not become ready"
+          if [ -z "$readiness" ]; then
+            echo "::error::API readiness check did not become ready"
             exit 1
           fi
 
-          test "$health" = '{"status":"ok"}'
+          test "$readiness" = '{"status":"ok"}'
           test "$(curl -s -o /dev/null -w '%{http_code}' "$API_BASE_URL/api")" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$API_BASE_URL/api/health")" = "200"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$API_BASE_URL/api-docs/")" = "200"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$API_BASE_URL/api/links")" = "401"
 
@@ -161,7 +162,8 @@ jobs:
             echo "### API deployment"
             echo ""
             echo "- Image tag: \`$IMAGE_TAG\`"
-            echo "- Health: \`$API_BASE_URL/api/health\` returned 200"
+            echo "- Readiness: \`$API_BASE_URL/api/health/ready\` returned 200"
+            echo "- Liveness: \`$API_BASE_URL/api/health\` returned 200"
             echo "- Swagger: \`$API_BASE_URL/api-docs/\` returned 200"
             echo "- Protected links route: returned 401 without a token"
           } >> "$GITHUB_STEP_SUMMARY"

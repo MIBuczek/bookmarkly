@@ -116,6 +116,35 @@ describe('API integration', () => {
       expect(response.body).toEqual({ status: 'ok' });
     });
 
+    it('reports readiness when Cosmos is reachable', async () => {
+      const response = await request(app).get('/api/health/ready');
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ status: 'ok' });
+    });
+
+    it('reports unready when Cosmos is unavailable and recovers', async () => {
+      users.setReadError(new Error('Cosmos unavailable'));
+
+      const unavailable = await request(app).get('/api/health/ready');
+
+      expect(unavailable.status).toBe(503);
+      expect(unavailable.body).toEqual({
+        error: 'ServiceUnavailable',
+        message: 'Service is not ready',
+        requestId: unavailable.headers['x-request-id'],
+      });
+
+      const liveness = await request(app).get('/api/health');
+      expect(liveness.status).toBe(200);
+
+      users.setReadError(undefined);
+
+      const recovered = await request(app).get('/api/health/ready');
+      expect(recovered.status).toBe(200);
+      expect(recovered.body).toEqual({ status: 'ok' });
+    });
+
     it('returns a JSON 404 whose body carries the request id header', async () => {
       const response = await request(app).get('/api/does-not-exist');
 

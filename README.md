@@ -146,7 +146,7 @@ npm test
 - Run `npm run test:coverage` to collect mobile/library coverage, merge it, and enforce `coverage.config.json`. The gate is ratcheting: the current minimum starts at the measured baseline, while the program target is 95% statements/lines/functions and 90% branches.
 - API coverage is separate: `npm run api:test:coverage` writes `apps/api/coverage` and enforces the API floor in `apps/api/jest.config.js`. The API gate is equivalent to the program target: 95% statements, 90% branches, 95% functions, and 95% lines. API coverage is not merged into `coverage.config.json`; the separate gate keeps the mobile/library report stable.
 - Coverage excludes test files, mocks, barrels, type-only files, generated env declarations, and `.expo`. Add an exclusion only with a documented reason.
-- The mobile/lib suite has 283 tests across 7 projects; `apps/api` adds 106 backend tests.
+- The mobile/lib suite has 286 tests across 7 projects; `apps/api` adds 327 backend tests across 29 suites.
 
 ## CI
 

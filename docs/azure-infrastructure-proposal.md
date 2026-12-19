@@ -139,7 +139,7 @@ Configure:
 - minimum TLS 1.2;
 - FTP disabled;
 - `alwaysOn: true`;
-- health check path `/api/health`;
+- health check path `/api/health/ready` (Cosmos-aware readiness);
 - App Service diagnostic settings to Log Analytics.
 
 ## Deployment flow
@@ -147,7 +147,7 @@ Configure:
 1. Pull request: run `API CI` (lint, typecheck, tests, coverage, Docker image builds).
 2. Merge to `main`: build and push immutable `bookmarkly-service:<git-sha>` and `bookmarkly-nginx:<git-sha>` images to ACR.
 3. Deploy: authenticate with OIDC, render `apps/api/docker-compose.prod.yml` with those tags, and update the App Service compose configuration.
-4. Verify: wait for `/api/health`, check `/api`, `/api-docs/`, a protected route, App Service logs, and the mobile smoke checklist.
+4. Verify: wait for `/api/health/ready`, check `/api/health` liveness, `/api`, `/api-docs/`, a protected route, App Service logs, and the mobile smoke checklist.
 5. Promote: with a staging slot, deploy and smoke-test staging first, then swap staging into production.
 6. Roll back: deploy the previous immutable tag through the same workflow, or swap the previous slot back. Never rebuild the old tag during a rollback.
 
@@ -255,7 +255,7 @@ Terraform is a reasonable alternative if the team already uses it. The important
 
 - [ ] GitHub Actions can authenticate to Azure without a long-lived client secret.
 - [ ] The monorepo image is pushed to ACR and deployed to `bookmarkly-service`.
-- [ ] `/api/health` and `/api-docs/` return 200; `/api/links` returns 401 without a token.
+- [ ] `/api/health/ready`, `/api/health`, and `/api-docs/` return 200; `/api/links` returns 401 without a token.
 - [ ] Mobile sign-up, sign-in, verify-code, verify-session, settings, metadata, and link CRUD pass against production.
 - [ ] `EXPO_PUBLIC_API_URL` is unchanged.
 - [ ] The previous image tag is recorded and a rollback has been tested.

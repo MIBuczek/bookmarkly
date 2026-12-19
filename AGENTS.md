@@ -48,6 +48,10 @@ Write routes use the Zod schemas in `apps/api/src/utils/validation.ts` through `
 
 `apps/api/src/middleware/error-handler.ts` returns one shape for every error: `{ error, message, requestId, details?, retryAfter? }`. `error` is a status-derived stable code, `requestId` matches the `X-Request-Id` header, and production 500 responses always use `Internal Server Error` while the full error is logged server-side. Unknown routes return JSON 404 through `not_found_handler`. Cosmos and domain not-found errors map to 404; missing payloads stay 400. `GET /api/verify-session` returns 200 with `valid: false` for invalid or revoked tokens, 401 only for a missing or non-Bearer header, and 404 for a valid token whose user was deleted. Keep the Swagger `ErrorResponse` schema, shared `TApiErrorResponse`, and runtime shape aligned.
 
+## Health checks
+
+`GET /api` and `GET /api/health` are liveness checks and stay 200 while the process is up. `GET /api/health/ready` performs a bounded Cosmos container read and returns 503 with the standard error shape when the database is unavailable. App Service uses the readiness path; keep `infra/bicep` and `infra/azure/provision-cli.sh` in sync, and deployment smoke checks wait on readiness before checking liveness.
+
 ## Deployment
 
 Production deployment is manual through `.github/workflows/api-deploy.yml`. See [docs/production-cutover.md](docs/production-cutover.md) for deployment, smoke checks, rollback, and legacy repository archival. Azure infrastructure can be provisioned with either Bicep or Azure CLI; see [infra/azure/README.md](infra/azure/README.md).

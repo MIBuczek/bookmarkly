@@ -12,8 +12,12 @@ import {
 import { catch_async } from 'middleware/error-handler';
 import { createRateLimiter, ipKeyGenerator, phoneKeyGenerator } from 'middleware/rate-limit';
 import { otpSendLimiters } from 'middleware/otp-rate-limit';
+import { get_request_id } from 'middleware/request-id';
 import { validate } from 'middleware/validate';
+import { usersContainer } from 'config/cosmo';
 import { rateLimitConfig } from 'config/rate-limit';
+import { check_readiness } from 'utils/health';
+import { log_event } from 'utils/log';
 import {
   createLinkRequestSchema,
   linkIdParamSchema,
@@ -116,11 +120,28 @@ const metadataIpLimiter = createRateLimiter({
 
 const healthCheck = (_req: unknown, res: Response) => res.status(200).json({ status: 'ok' });
 
+const readinessCheck = async (_req: unknown, res: Response) => {
+  try {
+    await check_readiness(usersContainer);
+    res.status(200).json({ status: 'ok' });
+  } catch (error) {
+    log_event('warn', 'readiness_failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+
+    res.status(503).json({
+      error: 'ServiceUnavailable',
+      message: 'Service is not ready',
+      requestId: get_request_id(res),
+    });
+  }
+};
+
 /**
  * @openapi
  * /api:
  *   get:
- *     summary: API health check
+ *     summary: API liveness check
  *     tags: [Health]
  *     responses:
  *       200:
@@ -132,13 +153,40 @@ router.get('/', healthCheck);
  * @openapi
  * /api/health:
  *   get:
- *     summary: API health check
+ *     summary: API liveness check
  *     tags: [Health]
  *     responses:
  *       200:
  *         description: API is running
  */
 router.get('/health', healthCheck);
+
+/**
+ * @openapi
+ * /api/health/ready:
+ *   get:
+ *     summary: API readiness check
+ *     description: Verifies that Cosmos DB can serve requests. App Service uses this path; `/api/health` remains a liveness check.
+ *     tags: [Health]
+ *     responses:
+ *       200:
+ *         description: API and Cosmos DB are ready
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: ok
+ *       503:
+ *         description: Cosmos DB is not reachable
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ */
+router.get('/health/ready', readinessCheck);
 
 /**
  * @openapi

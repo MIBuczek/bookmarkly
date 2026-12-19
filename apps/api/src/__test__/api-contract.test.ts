@@ -27,6 +27,7 @@ const spec = swaggerJsdoc(swaggerOptions) as unknown as TSpec;
 const PUBLIC_OPERATIONS = new Set([
   'get /api',
   'get /api/health',
+  'get /api/health/ready',
   'post /api/sign-up',
   'post /api/sign-in',
   'post /api/verify-code',
