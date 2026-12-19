@@ -13,7 +13,9 @@ npm-debug.log
 yarn-error.log
 
 # Tests
-coverage
+/coverage/
+apps/*/coverage/
+libs/**/coverage/
 
 # Ruby
 .direnv

@@ -79,6 +79,14 @@ export default [
     },
   },
   {
+    files: ['tools/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+  {
     files: ['**/jest.setup.js'],
     languageOptions: {
       globals: {
