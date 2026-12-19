@@ -1,4 +1,5 @@
 import debug from 'debug';
+import { env } from 'config/env';
 import { log_event } from 'utils/log';
 
 const log = debug('app:telemetry');
@@ -20,7 +21,7 @@ let telemetry: TTelemetry | undefined;
  * OpenTelemetry bootstrap.
  */
 export const init_telemetry = (
-  connectionString: string | undefined = process.env.APPLICATIONINSIGHTS_CONNECTION_STRING
+  connectionString: string | undefined = env.APPLICATIONINSIGHTS_CONNECTION_STRING
 ): boolean => {
   if (!connectionString) {
     log('Application Insights disabled: no connection string');

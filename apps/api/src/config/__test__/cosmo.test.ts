@@ -18,7 +18,7 @@ function loadCosmoModule() {
   let cosmo: typeof import('../cosmo');
 
   jest.isolateModules(() => {
-    cosmo = require('../cosmo');
+    cosmo = jest.requireActual('../cosmo') as typeof import('../cosmo');
   });
 
   return cosmo!;

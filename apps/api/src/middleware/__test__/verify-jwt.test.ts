@@ -66,7 +66,7 @@ describe('Verify JWT Middleware', () => {
 
     expect(() => {
       jest.isolateModules(() => {
-        require('../verify-jwt');
+        jest.requireActual('../verify-jwt');
       });
     }).toThrow('JWT_SECRET is not defined');
 

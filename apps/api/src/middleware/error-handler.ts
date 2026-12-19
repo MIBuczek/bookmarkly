@@ -1,7 +1,8 @@
-import { NextFunction, Request, Response } from 'express';
+import { NextFunction, Request, RequestHandler, Response } from 'express';
 import createError, { isHttpError } from 'http-errors';
 import debug from 'debug';
 import type { TApiErrorCode, TApiErrorResponse } from '@bookmarkly/shared/types';
+import { env } from 'config/env';
 import { ValidationError } from 'utils/validation';
 import { get_request_id } from 'middleware/request-id';
 import { track_exception } from 'config/telemetry';
@@ -64,7 +65,7 @@ const resolve_message = (err: unknown, status: number): string => {
   if (is_malformed_json(err)) return 'Malformed JSON request body';
   if (is_payload_too_large(err)) return 'Request body is too large';
   if (!isHttpError(err) && is_cosmos_not_found(err)) return 'Resource not found';
-  if (status >= 500 && process.env.NODE_ENV === 'production') return 'Internal Server Error';
+  if (status >= 500 && env.NODE_ENV === 'production') return 'Internal Server Error';
 
   if (err instanceof Error) return err.message;
   if (is_object(err) && 'message' in err) return String(err.message);
@@ -93,8 +94,7 @@ export const global_error_handler = (
   const message = resolve_message(err, status);
   const code = resolve_code(err, status);
   const details = err instanceof ValidationError ? err.details : undefined;
-  const stack =
-    err instanceof Error && process.env.NODE_ENV === 'development' ? err.stack : undefined;
+  const stack = err instanceof Error && env.NODE_ENV === 'development' ? err.stack : undefined;
 
   if (status >= 500) {
     log_error('request_failed', err, { requestId, status, code });
@@ -125,12 +125,20 @@ export const not_found_handler = (_req: Request, _res: Response, next: NextFunct
   next(createError(404, 'Route not found'));
 };
 
+type TAsyncHandler<Req extends Request, Res extends Response> = (
+  req: Req,
+  res: Res,
+  next: NextFunction
+) => unknown | Promise<unknown>;
+
 /**
  * Utility to wrap async route handlers and pass errors to the global handler.
  * This eliminates the need for try-catch blocks in every controller.
  */
-export function catch_async(fn: any) {
-  return function (req: Request, res: Response, next: NextFunction) {
-    Promise.resolve(fn(req, res, next)).catch(next);
+export function catch_async<Req extends Request = Request, Res extends Response = Response>(
+  fn: TAsyncHandler<Req, Res>
+): RequestHandler {
+  return (req, res, next) => {
+    Promise.resolve(fn(req as Req, res as Res, next)).catch(next);
   };
 }

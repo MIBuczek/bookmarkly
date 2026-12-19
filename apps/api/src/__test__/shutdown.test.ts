@@ -68,7 +68,9 @@ describe('graceful shutdown', () => {
     expect(process.listenerCount('SIGTERM')).toBe(before.SIGTERM + 1);
     expect(process.listenerCount('SIGINT')).toBe(before.SIGINT + 1);
 
-    process.emit('SIGTERM');
+    const listener = process.rawListeners('SIGTERM').at(-1);
+    expect(listener).toBeDefined();
+    listener?.();
     await new Promise((resolve) => setImmediate(resolve));
 
     expect(close).toHaveBeenCalledTimes(1);

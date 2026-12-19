@@ -16,7 +16,9 @@ import { resetRateLimits } from 'middleware/rate-limit';
 import type { InMemoryContainer } from './support/in-memory-cosmos';
 
 jest.mock('config/cosmo', () => {
-  const { InMemoryContainer } = require('./support/in-memory-cosmos');
+  const { InMemoryContainer } = jest.requireActual(
+    './support/in-memory-cosmos'
+  ) as typeof import('./support/in-memory-cosmos');
 
   return {
     usersContainer: new InMemoryContainer('/phone'),
@@ -114,6 +116,40 @@ describe('API integration', () => {
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ status: 'ok' });
+    });
+
+    it('sets security headers and hides the server technology', async () => {
+      const response = await request(app).get('/api/health');
+
+      expect(response.headers['x-powered-by']).toBeUndefined();
+      expect(response.headers['x-content-type-options']).toBe('nosniff');
+      expect(response.headers['x-frame-options']).toBe('DENY');
+      expect(response.headers['referrer-policy']).toBe('no-referrer');
+      expect(response.headers['strict-transport-security']).toContain('max-age=15552000');
+      expect(response.headers['content-security-policy']).toContain("default-src 'self'");
+    });
+
+    it('does not send CORS headers when no origins are allowed', async () => {
+      const response = await request(app).get('/api/health').set('Origin', 'https://app.example');
+
+      expect(response.headers['access-control-allow-origin']).toBeUndefined();
+    });
+
+    it('serves Swagger UI with a CSP that allows its inline assets', async () => {
+      const docs_app = create_app({
+        swaggerSpec: {
+          openapi: '3.0.0',
+          info: { title: 'Bookmarkly API', version: '1.0.0' },
+          paths: {},
+        },
+        logging: false,
+      });
+
+      const response = await request(docs_app).get('/api-docs/');
+
+      expect(response.status).toBe(200);
+      expect(response.text).toContain('swagger-ui');
+      expect(response.headers['content-security-policy']).toContain("'unsafe-inline'");
     });
 
     it('reports readiness when Cosmos is reachable', async () => {

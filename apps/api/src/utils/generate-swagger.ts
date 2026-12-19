@@ -12,4 +12,4 @@ if (!fs.existsSync(path.join(__dirname, '../../dist'))) {
 }
 
 fs.writeFileSync(outputPath, JSON.stringify(swaggerSpec, null, 2));
-console.log(`✅ Swagger specification generated at: ${outputPath}`);
+console.info(`✅ Swagger specification generated at: ${outputPath}`);

@@ -3,6 +3,7 @@ import userModel from 'models/user.model';
 import otpModel from 'models/otp.model';
 import { sendSMS } from 'config/twilio';
 import { hashOTP } from 'utils/otp';
+import { generateToken, verifyToken } from 'utils/auth-helpers';
 import { Response } from 'express';
 import { resetRateLimits } from 'middleware/rate-limit';
 
@@ -348,8 +349,6 @@ describe('Auth Controller', () => {
   });
 
   describe('verify_session', () => {
-    const { generateToken, verifyToken } = require('utils/auth-helpers');
-
     it('should throw 401 if Authorization header is missing', async () => {
       mockRequest = { headers: {} };
       await expect(verify_session(mockRequest, mockResponse)).rejects.toThrow(

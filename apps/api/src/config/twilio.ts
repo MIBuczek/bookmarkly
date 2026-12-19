@@ -1,11 +1,10 @@
 import twilio from 'twilio';
 import { record_event, track_exception } from 'config/telemetry';
+import { env } from 'config/env';
 import { SentSmsResponse } from '../types/auth';
-import dotenv from 'dotenv';
 import debug from 'debug';
 
-dotenv.config();
-const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+const client = twilio(env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN);
 
 const log = debug('app:sms');
 
@@ -22,7 +21,7 @@ export async function sendSMS(phone: string, message: string): Promise<SentSmsRe
     const result = await client.messages.create({
       body: message,
       to: phone,
-      from: process.env.TWILIO_PHONE_NUMBER,
+      from: env.TWILIO_PHONE_NUMBER,
     });
     record_event('otp.sent');
     return { success: true, messageId: result.sid };

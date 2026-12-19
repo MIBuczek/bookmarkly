@@ -130,6 +130,8 @@ Keep non-secret values as App Service settings and resolve secrets through Key V
 | `TWILIO_ACCOUNT_SID`                  | App setting                                   |
 | `TWILIO_AUTH_TOKEN`                   | Key Vault reference                           |
 | `TWILIO_PHONE_NUMBER`                 | App setting                                   |
+| `CORS_ALLOWED_ORIGINS`                | App setting; empty disables CORS              |
+| `SWAGGER_SERVER_URL`                  | App setting; optional absolute server URL     |
 | `WEBSITES_PORT`                       | `80` for the Nginx front container            |
 | `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `false` unless persistent storage is required |
 

@@ -1,6 +1,7 @@
 import { catch_async, global_error_handler, not_found_handler } from '../error-handler';
 import { NextFunction, Request, Response } from 'express';
 import createError from 'http-errors';
+import { env } from 'config/env';
 import { ValidationError } from 'utils/validation';
 
 describe('Error Handler Middleware', () => {
@@ -27,7 +28,7 @@ describe('Error Handler Middleware', () => {
   afterEach(() => {
     consoleErrorSpy.mockRestore();
     stderrSpy.mockRestore();
-    process.env.NODE_ENV = 'test';
+    env.NODE_ENV = 'test';
   });
 
   const handle = (error: unknown) =>
@@ -71,7 +72,7 @@ describe('Error Handler Middleware', () => {
     });
 
     it('hides internal messages in production and logs the full error', () => {
-      process.env.NODE_ENV = 'production';
+      env.NODE_ENV = 'production';
       const error = new Error('Cosmos endpoint account=bookmarkly-prod query=SELECT');
 
       handle(error);
@@ -92,7 +93,7 @@ describe('Error Handler Middleware', () => {
     });
 
     it('includes stack trace in development mode', () => {
-      process.env.NODE_ENV = 'development';
+      env.NODE_ENV = 'development';
 
       handle(new Error('Debug this'));
 
