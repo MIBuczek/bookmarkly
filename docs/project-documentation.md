@@ -103,6 +103,10 @@ New users use their phone number as the Cosmos document `id`, so a second create
 
 JWTs carry a `version` claim that must match the current `User.tokenVersion`. Protected routes and `/api/verify-session` read the user on each request and reject stale versions, so `revokeTokens()` invalidates existing tokens immediately on their next use rather than waiting for the 24-hour expiry. This adds one Cosmos read per authenticated request. Tokens issued before the claim was introduced are rejected and require a fresh sign-in.
 
+The API drains gracefully. On `SIGTERM` or `SIGINT` it stops accepting connections, closes idle keep-alive sockets, disposes the Cosmos client, and exits; a 10 second deadline forces a non-zero exit if a connection refuses to close. See `apps/api/src/shutdown.ts`.
+
+API tests come in two layers. Unit tests mock the models and middleware. Integration tests in `apps/api/src/__test__` build the app with `create_app()` and run real routes, validation, rate limits, and error handling against `InMemoryContainer` (`apps/api/src/__test__/support/in-memory-cosmos.ts`), a deterministic Cosmos stand-in that enforces partition scoping, ETag preconditions, and continuation tokens; only Twilio and url-metadata are stubbed. `apps/api/src/__test__/api-contract.test.ts` checks that Swagger documents every registered route and that its schemas match `@bookmarkly/shared/types`. CI runs all of them through `npm run api:test:coverage`.
+
 Write endpoints validate body and path params with Zod before their controllers run. Unknown fields are stripped, client attempts to set server-owned fields such as `id`, `userPhone`, `createdAt`, `updatedAt`, or `tokenVersion` are rejected, and validation failures return a stable `ValidationError` response with `details`. Link updates are validated again in the model. `TUpdateLink` excludes `id`, `userPhone`, `createdAt`, and `updatedAt`, and the mobile link service strips those fields before sending an update.
 
 ## API error responses

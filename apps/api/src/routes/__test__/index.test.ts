@@ -1,10 +1,7 @@
-import express from 'express';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import createError from 'http-errors';
-import appRouter from '../index';
-import { global_error_handler, not_found_handler } from 'middleware/error-handler';
-import { request_id } from 'middleware/request-id';
+import { create_app } from 'app';
 import userModel from 'models/user.model';
 import linkModel from 'models/link.model';
 import otpModel from 'models/otp.model';
@@ -12,12 +9,7 @@ import { sendSMS } from 'config/twilio';
 import { JWT_AUDIENCE, JWT_ISSUER } from 'utils/auth-helpers';
 import { resetRateLimits } from 'middleware/rate-limit';
 
-const app = express();
-app.use(request_id);
-app.use(express.json());
-app.use('/api', appRouter);
-app.use(not_found_handler);
-app.use(global_error_handler);
+const app = create_app();
 
 jest.mock('url-metadata', () => ({ __esModule: true, default: jest.fn() }));
 
