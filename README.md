@@ -1,16 +1,91 @@
 # Bookmarkly
 
-Bookmarkly is an Expo/React Native bookmark manager organized as an Nx monorepo. The app lives in `apps/mobile`; shared code lives in `libs/`. Start with [docs/project-documentation.md](docs/project-documentation.md) for the full project guide and [docs/diagrams/azure-infrastructure.svg](docs/diagrams/azure-infrastructure.svg) for the Azure architecture graphic.
+**Bookmarkly is a mobile-first bookmark manager that turns saved links into a searchable, readable library.** Paste a URL, and the app fetches its title, description, preview, author, and keywords; saves it with tags and personal notes; and tracks what you have read. The Expo/React Native client and the Express/TypeScript API live in one Nx monorepo with shared contracts, shared tooling, and separate quality gates.
+
+[![API CI](https://github.com/MIBuczek/bookmarkly/actions/workflows/api-ci.yml/badge.svg)](https://github.com/MIBuczek/bookmarkly/actions/workflows/api-ci.yml)
+![Node 24](https://img.shields.io/badge/Node-24.x-339933?logo=node.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![Expo](https://img.shields.io/badge/Expo-57-000020?logo=expo&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-634%20passing-success)
+
+<p align="center">
+  <img src="docs/mockups/dashboard.png" width="240" alt="Bookmarkly dashboard with saved links" />
+  <img src="docs/mockups/details.png" width="240" alt="Bookmarkly link details with tags and comments" />
+  <img src="docs/mockups/settings.png" width="240" alt="Bookmarkly settings and profile" />
+  <img src="docs/mockups/admin.png" width="240" alt="Admin console concept" />
+</p>
+
+_From left: dashboard, link details, settings, and the admin console concept._
+
+> The mockups use the app's real design tokens and sample data. The admin console is a product concept; role-based admin screens are not implemented in the current app.
+
+## Why it is interesting
+
+- **End-to-end product work:** onboarding, phone/OTP authentication, link capture, metadata extraction, tags, comments, read state, settings, localization, and dark mode.
+- **Production-minded API:** Cosmos DB persistence, Twilio OTP delivery, JWT revocation, rate limits, Zod validation, SSRF-safe metadata fetching, structured logging, readiness checks, and graceful shutdown.
+- **Monorepo discipline:** Nx project graph, shared API/domain contracts, enforced module boundaries, one lockfile, and separate mobile/API coverage gates.
+- **Security and operations:** Helmet and Nginx security headers, request limits, proxy timeouts, manual Azure deployment workflow, smoke checks, and a rollback runbook.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Mobile[Expo / React Native app] -->|HTTPS| API[Express / TypeScript API]
+  API --> Cosmos[(Azure Cosmos DB)]
+  API --> Twilio[Twilio SMS]
+  API --> Metadata[URL metadata fetch]
+  Mobile --> Shared[Shared types and utils]
+  API --> Shared
+  API --> Insights[Application Insights]
+```
+
+The mobile app owns screens and navigation; `libs/features/*` owns feature logic; `libs/data-access` owns API clients, Redux, and persistence; `libs/ui` owns presentational components; `libs/shared/types` is the contract used by both apps. The API is the source of truth for routes and Swagger.
+
+## API at a glance
+
+| Area       | Endpoints                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| Auth       | `POST /api/sign-up`, `POST /api/sign-in`, `POST /api/verify-code`, `GET /api/verify-session` |
+| Links      | `GET /api/links`, `POST /api/links`, `PATCH /api/links/:id`, `DELETE /api/links/:id`         |
+| Metadata   | `POST /api/generate-metadata`                                                                |
+| User       | `PATCH /api/user-settings`                                                                   |
+| Operations | `GET /api`, `GET /api/health`, `GET /api/health/ready`, `GET /api-docs`                      |
+
+## Quality at a glance
+
+| Gate                     | Current result                                                            |
+| ------------------------ | ------------------------------------------------------------------------- |
+| API tests                | **348 tests across 32 suites**                                            |
+| Mobile and library tests | **286 tests across 56 suites**                                            |
+| API coverage             | **99.14% statements / 93.66% branches / 99.46% functions / 99.34% lines** |
+| Mobile/library coverage  | **97.22% statements / 95.31% branches / 98.42% functions / 97.38% lines** |
+| CI                       | GitHub Actions API CI plus the Azure Pipelines quality gate               |
+| Local gate               | `npm run verify` (affected lint, test, typecheck)                         |
+
+## Project status
+
+The app is functional end to end and the API hardening backlog is complete. The remaining milestone is the production cutover in [#47](https://github.com/MIBuczek/bookmarkly/issues/47): deploy the monorepo-built image, run the mobile smoke checklist, and archive the legacy backend. See [docs/production-cutover.md](docs/production-cutover.md) for the runbook. The admin console shown above is a design concept for a future role-based view.
 
 ## Stack
+
+**Mobile**
 
 - Expo SDK 57, React Native 0.86, React 19.2
 - Expo Router
 - Redux Toolkit and redux-persist
 - NativeWind/Tailwind CSS
-- TypeScript
-- Nx 22
-- Jest and React Native Testing Library
+- i18next with English, German, French, and Polish locales
+
+**API and platform**
+
+- Express 5, TypeScript, Zod, Swagger/OpenAPI
+- Azure Cosmos DB, Twilio SMS, Application Insights
+- Docker, Nginx, Azure App Service, and Azure Container Registry
+- Jest, Supertest, React Native Testing Library, and GitHub Actions/Azure Pipelines
+
+**Workspace**
+
+- Nx 22, npm workspaces, shared TypeScript contracts, ESLint, and Prettier
 
 ## Repository layout
 
@@ -24,7 +99,7 @@ Bookmarkly is an Expo/React Native bookmark manager organized as an Nx monorepo.
 | `libs/ui`             | Presentational components and primitives.                                                                                                       |
 | `libs/features/auth`  | Sign-in, sign-up, verification, auth providers, and the auth guard.                                                                             |
 | `libs/features/links` | Dashboard/details screens, link forms, and link hooks.                                                                                          |
-| `docs`                | Project documentation, Azure architecture, migration notes, and the Phase 0 baseline.                                                           |
+| `docs`                | Project documentation, UI mockups, Azure architecture, migration notes, and the Phase 0 baseline.                                               |
 
 ## Getting started
 
@@ -146,7 +221,7 @@ npm test
 - Run `npm run test:coverage` to collect mobile/library coverage, merge it, and enforce `coverage.config.json`. The gate is ratcheting: the current minimum starts at the measured baseline, while the program target is 95% statements/lines/functions and 90% branches.
 - API coverage is separate: `npm run api:test:coverage` writes `apps/api/coverage` and enforces the API floor in `apps/api/jest.config.js`. The API gate is equivalent to the program target: 95% statements, 90% branches, 95% functions, and 95% lines. API coverage is not merged into `coverage.config.json`; the separate gate keeps the mobile/library report stable.
 - Coverage excludes test files, mocks, barrels, type-only files, generated env declarations, and `.expo`. Add an exclusion only with a documented reason.
-- The mobile/lib suite has 286 tests across 7 projects; `apps/api` adds 327 backend tests across 29 suites.
+- The mobile/lib suite has 286 tests across 56 suites and 7 projects; `apps/api` adds 348 backend tests across 32 suites.
 
 ## CI
 

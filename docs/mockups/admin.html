@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=430, initial-scale=1" />
+    <title>Bookmarkly — Admin concept</title>
+    <link rel="stylesheet" href="./mockups.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <div class="status-icons">
+              <svg width="17" height="12" viewBox="0 0 17 12" fill="none" aria-hidden="true">
+                <rect x="0" y="8" width="3" height="4" rx="1" fill="#1A1A1A" />
+                <rect x="4.5" y="6" width="3" height="6" rx="1" fill="#1A1A1A" />
+                <rect x="9" y="3" width="3" height="9" rx="1" fill="#1A1A1A" />
+                <rect x="13.5" y="0" width="3" height="12" rx="1" fill="#1A1A1A" />
+              </svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" aria-hidden="true">
+                <path
+                  d="M1 4.2C3 2.4 5.4 1.5 8 1.5s5 .9 7 2.7"
+                  stroke="#1A1A1A"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M3.5 6.8C4.8 5.6 6.3 5 8 5s3.2.6 4.5 1.8"
+                  stroke="#1A1A1A"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M6 9.2c.6-.5 1.3-.8 2-.8s1.4.3 2 .8"
+                  stroke="#1A1A1A"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true">
+                <rect x="0.75" y="0.75" width="21.5" height="10.5" rx="3" stroke="#1A1A1A" stroke-width="1.5" />
+                <rect x="3" y="3" width="16" height="6" rx="1.5" fill="#1A1A1A" />
+                <path d="M23.5 4v4" stroke="#1A1A1A" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="admin-header">
+            <div>
+              <h1>Admin console</h1>
+              <div class="concept-pill" style="display: inline-block; margin-top: 3px">Concept</div>
+            </div>
+            <div class="admin-badge">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 3 20 6v6c0 4.6-3.4 8-8 9-4.6-1-8-4.4-8-9V6l8-3Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              Admin
+            </div>
+          </div>
+
+          <div class="admin-banner">
+            <h2>Workspace overview</h2>
+            <p>All users, saved links, and moderation signals in one place.</p>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-value">248</div>
+              <div class="stat-label">Users</div>
+              <div class="stat-trend">+12 this week</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">1,842</div>
+              <div class="stat-label">Saved links</div>
+              <div class="stat-trend">+86 this week</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">312</div>
+              <div class="stat-label">Unread</div>
+              <div class="stat-trend">17% of total</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">24</div>
+              <div class="stat-label">Needs review</div>
+              <div class="stat-trend" style="color: #b42318">6 high priority</div>
+            </div>
+          </div>
+
+          <section class="admin-section">
+            <div class="admin-section-head">
+              <h3>Recent users</h3>
+              <a href="#">View all</a>
+            </div>
+            <div class="user-row">
+              <div class="user-avatar">AM</div>
+              <div class="user-info">
+                <div class="user-name">Alex Morgan</div>
+                <div class="user-meta">alex@bookmarkly.app · joined today</div>
+              </div>
+              <div class="user-count">48 links</div>
+            </div>
+            <div class="user-row">
+              <div class="user-avatar alt">PS</div>
+              <div class="user-info">
+                <div class="user-name">Priya Shah</div>
+                <div class="user-meta">priya@example.com · 2 days ago</div>
+              </div>
+              <div class="user-count">31 links</div>
+            </div>
+            <div class="user-row">
+              <div class="user-avatar alt2">DK</div>
+              <div class="user-info">
+                <div class="user-name">Daniel Kim</div>
+                <div class="user-meta">daniel@example.com · 4 days ago</div>
+              </div>
+              <div class="user-count">27 links</div>
+            </div>
+          </section>
+
+          <section class="admin-section">
+            <div class="admin-section-head">
+              <h3>Moderation queue</h3>
+              <a href="#">Open queue</a>
+            </div>
+            <div class="moderation-row">
+              <div class="moderation-title">Crypto giveaway — flagged by metadata filter</div>
+              <span class="moderation-reason">Spam</span>
+            </div>
+            <div class="moderation-row">
+              <div class="moderation-title">Broken preview — metadata retry failed</div>
+              <span class="moderation-reason warn">Review</span>
+            </div>
+          </section>
+
+          <section class="admin-section">
+            <div class="admin-section-head">
+              <h3>Top tags</h3>
+              <a href="#">Tag report</a>
+            </div>
+            <div class="top-tags">
+              <span class="tag">React</span>
+              <span class="tag">Design</span>
+              <span class="tag">Azure</span>
+              <span class="tag">Career</span>
+              <span class="tag">AI</span>
+              <span class="tag">Tools</span>
+            </div>
+          </section>
+
+          <section class="admin-section">
+            <div class="admin-section-head">
+              <h3>System health</h3>
+            </div>
+            <div class="health-card">
+              <div class="health-label"><span class="health-dot"></span> API and Cosmos DB</div>
+              <div class="health-value">Operational</div>
+            </div>
+          </section>
+
+          <nav class="tabbar" aria-label="Admin navigation">
+            <div class="tab active">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 3 20 6v6c0 4.6-3.4 8-8 9-4.6-1-8-4.4-8-9V6l8-3Z"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="m8.7 12 2.2 2.2 4.4-4.4"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <div class="tab">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8" />
+                <path
+                  d="M3.5 20c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M16 5.4a3.2 3.2 0 0 1 0 5.2M17.5 15c1.7.6 2.8 2.2 3.2 4.4"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+            <div class="tab">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" stroke="currentColor" stroke-width="1.8" />
+                <path
+                  d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.98 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.98a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.98 4.6 1.7 1.7 0 0 0 10 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 8.98c.13.4.5.76.94.94H21a2 2 0 1 1 0 4h-.09c-.44.18-.8.54-.94.94Z"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
