@@ -9,13 +9,10 @@
 ![Tests](https://img.shields.io/badge/tests-634%20passing-success)
 
 <p align="center">
-  <img src="docs/mockups/dashboard.png" width="240" alt="Bookmarkly dashboard with saved links" />
-  <img src="docs/mockups/details.png" width="240" alt="Bookmarkly link details with tags and comments" />
-  <img src="docs/mockups/settings.png" width="240" alt="Bookmarkly settings and profile" />
-  <img src="docs/mockups/admin.png" width="240" alt="Admin console concept" />
+  <img src="docs/mockups/cover-linkedin.png" width="100%" alt="Bookmarkly project cover with the dashboard and link details screens" />
 </p>
 
-_From left: dashboard, link details, settings, and the admin console concept._
+_Project cover: real user dashboard and link details. The admin console is a concept; see [UI mockups](docs/mockups/README.md)._
 
 > The mockups use the app's real design tokens and sample data. The admin console is a product concept; role-based admin screens are not implemented in the current app.
 
@@ -25,6 +22,17 @@ _From left: dashboard, link details, settings, and the admin console concept._
 - **Production-minded API:** Cosmos DB persistence, Twilio OTP delivery, JWT revocation, rate limits, Zod validation, SSRF-safe metadata fetching, structured logging, readiness checks, and graceful shutdown.
 - **Monorepo discipline:** Nx project graph, shared API/domain contracts, enforced module boundaries, one lockfile, and separate mobile/API coverage gates.
 - **Security and operations:** Helmet and Nginx security headers, request limits, proxy timeouts, manual Azure deployment workflow, smoke checks, and a rollback runbook.
+
+## Screens
+
+<p align="center">
+  <img src="docs/mockups/dashboard.png" width="220" alt="Bookmarkly dashboard with saved links" />
+  <img src="docs/mockups/details.png" width="220" alt="Bookmarkly link details with tags and comments" />
+  <img src="docs/mockups/settings.png" width="220" alt="Bookmarkly settings and profile" />
+  <img src="docs/mockups/admin.png" width="220" alt="Admin console concept" />
+</p>
+
+_From left: dashboard, link details, settings, and the admin console concept._
 
 ## Architecture
 
